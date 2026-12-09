@@ -74,6 +74,7 @@ ul{list-style:none;margin:0;padding:0}
 .cell{width:100%;min-width:64px;min-height:44px;border:1px dashed var(--line);border-radius:8px;background:var(--bg);font-size:12px;font-weight:600}
 .cell.oui{background:var(--ok);color:#fff;border-style:solid}.cell.peut{background:color-mix(in srgb,var(--doing) 30%,transparent);border-style:solid}.cell.non{background:var(--soft);color:var(--mute);border-style:solid}
 .scroll{overflow-x:auto}
+.meets li{grid-template-columns:minmax(0,1fr) auto}.cell.ro{display:flex;align-items:center;justify-content:center;border-style:solid}.vt th{min-width:112px;white-space:normal}.vt thead th{text-transform:none}.vt tbody th{min-width:0}.mtd{margin:6px 0 0;font-size:13px;padding:6px;border-radius:8px;background:color-mix(in srgb,var(--acc) 18%,transparent);cursor:pointer}
 .mat li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:center;padding:10px 4px;border-top:1px solid var(--line)}.mat .m{cursor:pointer}.mat small{display:block;color:var(--mute);font-size:13px}.mat li.done b{text-decoration:line-through;color:var(--mute)}
 .ck{width:32px;height:32px;border-radius:8px;border:2px solid var(--line);background:var(--bg);font-weight:800;color:#fff}.ck.on{background:var(--ok);border-color:var(--ok)}
 #fab{position:fixed;right:max(16px,calc(50vw - 434px));bottom:20px;min-height:56px;padding:0 22px;border-radius:999px;border:0;background:var(--acc);color:var(--acc-ink);font:800 17px Archivo,Inter,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.25)}
@@ -93,7 +94,7 @@ fieldset{border:1px solid var(--line);border-radius:10px;padding:8px 12px 12px;m
 @media(max-width:600px){.sum,.two{grid-template-columns:minmax(0,1fr)}.days li{grid-template-columns:minmax(0,1fr)}.zones li{grid-template-columns:minmax(0,1fr) 3.5em}.zones .bar1{grid-column:1/-1;grid-row:2}}
 </style></head><body>
 <header><div class="wrap"><div class="top"><h1>Le chantier du hameau</h1><div class="tr"><a href="https://scep-sidi.github.io/comptes-hameau/">Les comptes →</a><label class="mesel" id="meWrap" hidden>Je suis <select id="me"></select></label></div></div>
-<nav><a href="#avancement" data-v="avancement">Avancement</a><a href="#taches" data-v="taches">Tâches</a><a href="#planning" data-v="planning">Planning</a><a href="#journal" data-v="journal">Journal</a><a href="#presences" data-v="presences">Présences</a><a href="#materiel" data-v="materiel">Matériel</a></nav></div></header>
+<nav><a href="#avancement" data-v="avancement">Avancement</a><a href="#taches" data-v="taches">Tâches</a><a href="#planning" data-v="planning">Planning</a><a href="#journal" data-v="journal">Journal</a><a href="#presences" data-v="presences">Présences</a><a href="#reunions" data-v="reunions">Réunions</a><a href="#materiel" data-v="materiel">Matériel</a></nav></div></header>
 <p id="status"></p>
 <main class="wrap" id="view"><p class="empty">Chargement du chantier…</p></main>
 <button id="fab" hidden>+</button>
@@ -117,7 +118,12 @@ const GROUPS=['Appartements','Parties communes','Bâtiment entier'];
 const POSTES=['Électricité','Plomberie','Toiture','Ouvertures','Chappes','Cloisons/Isolation/Peinture','Fenêtres','Façade','Échafaudage','Autre'];
 const ST={todo:'À faire',doing:'En cours',done:'Fini'};
 const zname=id=>ZONES.find(z=>z.id===id)?.name||'';
-let sb=null,db=null,cfg=null,loaded=false,tasks=[],logs=[],dispo=[],mats=[],cur=null;
+const MODES={mixte:'Présentiel ou visio',presentiel:'Présentiel',visio:'Visio'},VS={oui:'Dispo',peut:'Si besoin',non:'Pas dispo'};
+const fdt=s=>{if(!s)return '';const [d,t]=s.split('T'),r=fd(d,{weekday:'long',day:'numeric',month:'long'})+(t?' à '+t.replace(':','h'):'');return r.charAt(0).toUpperCase()+r.slice(1)};
+const mWhen=m=>m.status!=='sondage'?((m.slots||[]).find(s=>s.id===m.chosen)?.dt||''):'';
+const ansOf=(m,p)=>mans.find(a=>a.id===m.id+'_'+p);
+const meetsOn=d=>meets.filter(m=>m.status!=='sondage'&&mWhen(m).slice(0,10)===d);
+let sb=null,db=null,cfg=null,loaded=false,tasks=[],logs=[],dispo=[],mats=[],meets=[],mans=[],mopen='',cur=null;
 let view='avancement',me='',week=monday(today()),pmode='semaine',tf={zone:'',poste:'',st:'',mine:false},jf={who:'',zone:''};
 try{me=localStorage.getItem('hameau-me')||''}catch(e){}
 const mems=()=>cfg?.members||[],mem=id=>mems().find(m=>m.id===id),nm=id=>mem(id)?.name||'?',names=a=>(a||[]).map(nm).join(', ');
@@ -139,14 +145,16 @@ async function shrink(file){if(!file.type.startsWith('image/')||file.size<700000
 async function up(file){const b=await shrink(file);const path=`chantier/${new Date().getFullYear()}/${crypto.randomUUID()}.jpg`;const {error}=await sb.storage.from('tickets').upload(path,b,{contentType:b.type||'image/jpeg'});if(error)throw error;return path}
 
 function render(){$$('nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===view));
- const fl={avancement:'+ Noter',taches:'+ Tâche',planning:'+ Tâche',journal:'+ Noter',materiel:'+ Matériel'}[view];$('#fab').hidden=!fl||!db;if(fl)$('#fab').textContent=fl;
+ const fl={avancement:'+ Noter',taches:'+ Tâche',planning:'+ Tâche',journal:'+ Noter',materiel:'+ Matériel',reunions:'+ Réunion'}[view];$('#fab').hidden=!fl||!db;if(fl)$('#fab').textContent=fl;
  if(!loaded){$('#view').innerHTML='<p class="empty">Chargement du chantier…</p>';return}
  if(!db)return;
- ({avancement:vAv,taches:vTa,planning:vPl,journal:vJo,presences:vPr,materiel:vMa})[view]();hydrate()}
+ ({avancement:vAv,taches:vTa,planning:vPl,journal:vJo,presences:vPr,materiel:vMa,reunions:vRe})[view]();hydrate()}
 
 function vAv(){const done=tasks.filter(t=>t.status==='done').length,p=pct(tasks),mine=tasks.filter(t=>(t.who||[]).includes(me)&&t.status!=='done').sort(byT);
  let h=`<section class="sum"><div><p class="lab">Avancement global</p><p class="big num">${p} %</p><span class="bar1 lg"><i style="width:${p}%"></i></span><p class="sub">${done} tâche${done>1?'s':''} finie${done>1?'s':''} sur ${tasks.length} · ${tasks.filter(t=>t.status==='doing').length} en cours</p></div>
  <div class="mine"><p class="lab">Tes tâches</p>${mem(me)?(mine.length?`<ul class="mini-l">${mine.slice(0,6).map(t=>`<li data-a="task" data-id="${esc(t.id)}"><span>${esc(t.title)}</span><small>${esc(zname(t.zone))}</small></li>`).join('')}</ul>`:'<p class="sub">Rien ne t’est assigné pour l’instant.</p>'):'<p class="sub">Choisis ton prénom en haut pour voir tes tâches.</p>'}</div></section>`;
+ {const nx=meets.filter(m=>m.status!=='sondage'&&mWhen(m).slice(0,10)>=today()).sort((a,b)=>mWhen(a).localeCompare(mWhen(b)))[0],po=meets.filter(m=>m.status==='sondage'),todo=mem(me)?po.filter(m=>!ansOf(m,me)).length:0;
+ h+=`<section><div class="sh"><h2>Réunions</h2><a class="ghost btn" href="#reunions">Voir</a></div><p style="margin:0">${nx?`Prochaine : <b>${esc(nx.title)}</b>, ${esc(fdt(mWhen(nx)))}`:'Aucune réunion programmée.'}</p>${po.length?`<p class="sub">${po.length} sondage${po.length>1?'s':''} de dates en cours${todo?` · <b>${todo} attend${todo>1?'ent':''} ta réponse</b>`:''}</p>`:''}</section>`}
  h+=`<section><h2>Par zone</h2>${GROUPS.map(g=>`<h3 class="g">${g}</h3><ul class="zones">${ZONES.filter(z=>z.g===g).map(z=>{const l=tasks.filter(t=>t.zone===z.id),q=pct(l),dn=l.filter(t=>t.status==='done').length,dg=l.filter(t=>t.status==='doing').length;return `<li data-a="zone" data-z="${z.id}"><span>${esc(z.name)}</span><span class="bar1"><i style="width:${q}%"></i></span><span class="num">${l.length?q+' %':'—'}</span><small>${l.length?`${dn}/${l.length} finies${dg?' · '+dg+' en cours':''}`:'Aucune tâche pour l’instant'}</small></li>`}).join('')}</ul>`).join('')}</section>`;
  const days=[...Array(7)].map((_,i)=>addD(today(),i));
  h+=`<section><div class="sh"><h2>Les 7 prochains jours</h2><a class="ghost btn" href="#planning">Planning</a></div><ul class="days">${days.map(d=>{const pr=dispo.filter(x=>x.date===d&&x.state==='oui'),tk=active(d).filter(t=>t.status!=='done');return `<li><b>${fd(d)}</b><span>${pr.length?esc(names(pr.map(x=>x.person))):'<span class="sub">Personne d’inscrit</span>'}</span><span class="sub">${tk.length?tk.length+' tâche'+(tk.length>1?'s':''):''}</span></li>`}).join('')}</ul></section>`;
@@ -171,7 +179,7 @@ function vPl(){let h=`<section class="filters"><div class="seg">${[['semaine','S
  if(pmode==='frise'){const s=$('.gw'),x=$('.gw .now');if(s&&x)s.scrollLeft=Math.max(0,x.offsetLeft-260)}}
 const weekNav=()=>`<div class="wk"><button class="ghost" data-a="wk" data-n="-7" aria-label="Semaine précédente">‹</button><b>Semaine du ${fd(week,{day:'numeric',month:'long'})}</b><button class="ghost" data-a="wk" data-n="7" aria-label="Semaine suivante">›</button>${week!==monday(today())?'<button class="link" data-a="wk" data-n="0">Cette semaine</button>':''}</div>`;
 function weekView(){const days=[...Array(7)].map((_,i)=>addD(week,i));
- return `<section><ol class="week">${days.map(d=>{const pr=dispo.filter(x=>x.date===d&&(x.state==='oui'||x.state==='peut')),tk=active(d).sort(byT);return `<li class="${d===today()?'today':''}"><div class="dh"><b>${fd(d,{weekday:'long',day:'numeric'})}</b><button class="mini" data-a="newtask" data-d="${d}" aria-label="Ajouter une tâche le ${fd(d)}">+</button></div><p class="pres">${pr.length?pr.map(x=>`<span class="who ${x.state}">${esc(nm(x.person))}${x.state==='peut'?' ?':''}</span>`).join(''):'<span class="sub">Personne d’inscrit</span>'}</p>${tk.length?`<ul class="dt">${tk.map(t=>`<li class="${t.status||'todo'}" data-a="task" data-id="${esc(t.id)}"><b>${esc(t.title)}</b><small>${esc(zname(t.zone))}${t.who?.length?' · '+esc(names(t.who)):''}</small></li>`).join('')}</ul>`:''}</li>`}).join('')}</ol><p class="sub">Les présences se remplissent dans l’onglet <a href="#presences">Présences</a>. Une tâche apparaît ici dès qu’elle a des dates.</p></section>`}
+ return `<section><ol class="week">${days.map(d=>{const pr=dispo.filter(x=>x.date===d&&(x.state==='oui'||x.state==='peut')),tk=active(d).sort(byT);return `<li class="${d===today()?'today':''}"><div class="dh"><b>${fd(d,{weekday:'long',day:'numeric'})}</b><button class="mini" data-a="newtask" data-d="${d}" aria-label="Ajouter une tâche le ${fd(d)}">+</button></div><p class="pres">${pr.length?pr.map(x=>`<span class="who ${x.state}">${esc(nm(x.person))}${x.state==='peut'?' ?':''}</span>`).join(''):'<span class="sub">Personne d’inscrit</span>'}</p>${meetsOn(d).map(m=>`<p class="mtd" data-a="gomeet" data-id="${esc(m.id)}"><b>Réunion ${esc((mWhen(m).split('T')[1]||'').replace(':','h'))}</b> · ${esc(m.title)}</p>`).join('')}${tk.length?`<ul class="dt">${tk.map(t=>`<li class="${t.status||'todo'}" data-a="task" data-id="${esc(t.id)}"><b>${esc(t.title)}</b><small>${esc(zname(t.zone))}${t.who?.length?' · '+esc(names(t.who)):''}</small></li>`).join('')}</ul>`:''}</li>`}).join('')}</ol><p class="sub">Les présences se remplissent dans l’onglet <a href="#presences">Présences</a>. Une tâche apparaît ici dès qu’elle a des dates.</p></section>`}
 function gantt(){const dated=tasks.filter(t=>t.start),nod=tasks.filter(t=>!t.start&&t.status!=='done').sort(byT);
  const rest=nod.length?`<section><h2>Tâches sans dates</h2><ul class="tasks">${nod.map(taskRow).join('')}</ul></section>`:'';
  if(!dated.length)return '<section><p class="empty">Aucune tâche n’a encore de dates. Mets une date de début et de fin à tes tâches pour les voir sur la frise.</p></section>'+rest;
@@ -199,6 +207,35 @@ function vMa(){const a=mats.filter(m=>!m.done).sort((x,y)=>(x.due||'9').localeCo
 function matRow(m){const t=tasks.find(t=>t.id===m.task),bits=[t?zname(t.zone)+' · '+t.title:zname(m.zone),m.buyer?'acheté par '+nm(m.buyer):'',m.due?'pour le '+fd(m.due,{day:'numeric',month:'short'}):''].filter(Boolean);
  return `<li class="${m.done?'done':''}"><button class="ck${m.done?' on':''}" data-a="mck" data-id="${esc(m.id)}" aria-label="${m.done?'Remettre à acheter':'Marquer comme acheté'}">${m.done?'✓':''}</button><span class="m" data-a="mat" data-id="${esc(m.id)}"><b>${esc(m.name)}${m.qty?` <span class="sub">× ${esc(m.qty)}</span>`:''}</b><small>${bits.map(esc).join(' · ')}</small></span></li>`}
 
+function vRe(){if(mopen){const m=meets.find(x=>x.id===mopen);if(m)return meetDetail(m);mopen=''}
+ const now=today(),poll=meets.filter(m=>m.status==='sondage'),up=meets.filter(m=>m.status!=='sondage'&&mWhen(m).slice(0,10)>=now&&!m.cr),past=meets.filter(m=>m.status!=='sondage'&&(mWhen(m).slice(0,10)<now||m.cr));
+ const card=m=>{const n=mans.filter(a=>a.meet===m.id).length;return `<li data-a="meet" data-id="${esc(m.id)}" tabindex="0"><span class="m"><b>${esc(m.title)}</b><small>${m.status==='sondage'?`${(m.slots||[]).length} date${(m.slots||[]).length>1?'s':''} proposée${(m.slots||[]).length>1?'s':''} · ${n} réponse${n>1?'s':''}${mem(me)&&!ansOf(m,me)?' · à toi de répondre':''}`:esc(fdt(mWhen(m)))} · ${MODES[m.mode]||''}${m.cr?' · compte rendu':''}</small></span><span class="pill ${m.status==='sondage'?'':m.cr?'done':'doing'}">${m.status==='sondage'?'Sondage':m.cr?'Faite':'Prévue'}</span></li>`};
+ const sec=(t,l,e)=>`<section><h2>${t}</h2>${l.length?`<ul class="tasks meets">${l.map(card).join('')}</ul>`:`<p class="empty">${e}</p>`}</section>`;
+ $('#view').innerHTML=sec('À venir',up.sort((a,b)=>mWhen(a).localeCompare(mWhen(b))),'Aucune réunion programmée.')+sec('Sondages de dates',poll,'Aucun sondage en cours. Propose des dates avec « + Réunion ».')+(past.length?sec('Passées',past.sort((a,b)=>mWhen(b).localeCompare(mWhen(a))),''):'')}
+function meetDetail(m){const slots=(m.slots||[]).slice().sort((a,b)=>a.dt.localeCompare(b.dt)),ms=mems(),w=mWhen(m),cnt=s=>ms.filter(p=>ansOf(m,p.id)?.votes?.[s.id]==='oui').length,lk=m.link&&/^https:\/\//.test(m.link);
+ let h=`<section class="filters"><button class="ghost" data-a="mback">‹ Toutes les réunions</button><button class="ghost" data-a="editmeet" data-id="${esc(m.id)}">Modifier</button></section>
+ <section><h2>${esc(m.title)}</h2><p class="sub">${MODES[m.mode]||''}${m.place?' · '+esc(m.place):''}${lk?` · <a href="${esc(m.link)}" target="_blank" rel="noopener">Rejoindre la visio</a>`:''}</p>${m.agenda?`<h3 class="g">Ordre du jour</h3><p class="tx" style="margin:0">${esc(m.agenda)}</p>`:''}</section>`;
+ if(m.status!=='sondage'){const yes=ms.filter(p=>{const v=ansOf(m,p.id)?.votes?.[m.chosen];return v==='oui'||v==='peut'});
+  h+=`<section class="sum"><div><p class="lab">Réunion programmée</p><p class="big" style="font-size:clamp(24px,6vw,34px)">${esc(fdt(w))}</p><button class="link" data-a="unpick" data-id="${esc(m.id)}">Revenir au sondage des dates</button></div><div class="mine"><p class="lab">Qui vient</p>${yes.length?`<ul class="mini-l">${yes.map(p=>{const a=ansOf(m,p.id);return `<li><span>${esc(p.name)}${a.votes[m.chosen]==='peut'?' (si besoin)':''}</span><small>${a.mode==='visio'?'en visio':'sur place'}</small></li>`}).join('')}</ul>`:'<p class="sub">Personne n’a encore dit être dispo à cette date.</p>'}</div></section>`;
+  h+=`<section><div class="sh"><h2>Compte rendu</h2><button class="${m.cr?'ghost':'pri'}" data-a="cr" data-id="${esc(m.id)}">${m.cr?'Modifier':'Rédiger le compte rendu'}</button></div>${m.cr?crView(m.cr):'<p class="empty">Pas encore de compte rendu.</p>'}</section>`}
+ const modes=m.mode==='visio'?['visio']:m.mode==='presentiel'?['presentiel']:['presentiel','visio'],myMode=ansOf(m,me)?.mode||modes[0];
+ h+=`<section><h2>${m.status==='sondage'?'Qui est dispo ?':'Réponses au sondage'}</h2>${mem(me)?`<div class="wk" style="margin-bottom:10px"><span class="sub" style="margin:0">Tu viendrais :</span><div class="seg">${modes.map(k=>`<button data-a="mmode" data-id="${esc(m.id)}" data-k="${k}" class="${myMode===k?'on':''}">${k==='visio'?'En visio':'Sur place'}</button>`).join('')}</div></div>`:'<p class="sub">Choisis ton prénom en haut pour répondre.</p>'}
+ <div class="scroll"><table class="pr vt"><thead><tr><th></th>${slots.map(s=>`<th class="${s.id===m.chosen?'today':''}">${esc(fdt(s.dt))}</th>`).join('')}</tr></thead><tbody>${ms.map(p=>{const a=ansOf(m,p.id);return `<tr${p.id===me?' class="me"':''}><th>${esc(p.name)}${a?`<small class="sub"> · ${a.mode==='visio'?'visio':'sur place'}</small>`:''}</th>${slots.map(s=>{const v=a?.votes?.[s.id]||'';return `<td>${p.id===me?`<button class="cell ${v}" data-a="vote" data-id="${esc(m.id)}" data-s="${esc(s.id)}">${VS[v]||'Répondre'}</button>`:`<span class="cell ro ${v}">${VS[v]||'—'}</span>`}</td>`}).join('')}</tr>`}).join('')}</tbody><tfoot><tr><th>Dispos</th>${slots.map(s=>`<td><b class="num">${cnt(s)}</b>${m.status==='sondage'?`<br><button class="link" data-a="pick" data-id="${esc(m.id)}" data-s="${esc(s.id)}">Programmer</button>`:''}</td>`).join('')}</tr></tfoot></table></div><p class="sub">Touche tes cases : Dispo, puis Si besoin, puis Pas dispo.</p></section>`;
+ $('#view').innerHTML=h}
+const crView=c=>`${c.present?.length?`<p class="sub">Présents : ${esc(names(c.present))}</p>`:''}${c.text?`<p class="tx">${esc(c.text)}</p>`:''}${c.decisions?`<h3 class="g">Décisions</h3><p class="tx" style="margin:0">${esc(c.decisions)}</p>`:''}${c.actions?`<h3 class="g">Actions à faire</h3><ul class="mini-l">${c.actions.split('\n').filter(x=>x.trim()).map(x=>`<li style="cursor:default">${esc(x)}</li>`).join('')}</ul>`:''}<p class="sub">Rédigé par ${esc(nm(c.by))}${c.at?' le '+new Date(c.at).toLocaleDateString('fr-FR'):''}</p>`;
+async function saveAns(m,patch){const a=ansOf(m,me)||{votes:{},mode:m.mode==='visio'?'visio':'presentiel'};await db.collection('ch_meetans').doc(m.id+'_'+me).set({meet:m.id,person:me,votes:{...a.votes,...(patch.votes||{})},mode:patch.mode||a.mode})}
+const slotIn=s=>`<input type="datetime-local" name="slot" data-sid="${esc(s.id||'')}" value="${esc(s.dt||'')}" aria-label="Date proposée">`;
+function fMeet(m){m=m||{};const sl=m.slots?.length?m.slots:[{},{}];return `<h3>${m.id?'Modifier la réunion':'Proposer une réunion'}</h3>
+<label>Sujet<input name="title" maxlength="100" value="${esc(m.title||'')}" placeholder="Point chantier de janvier"></label>
+<label>Ordre du jour<textarea name="agenda" rows="3" placeholder="Planning du mois, commande d’isolant…">${esc(m.agenda||'')}</textarea></label>
+<div class="two"><label>Format<select name="mode">${Object.entries(MODES).map(([k,v])=>`<option value="${k}"${k===(m.mode||'mixte')?' selected':''}>${v}</option>`).join('')}</select></label><label>Lieu<input name="place" value="${esc(m.place||'')}" placeholder="Salle commune"></label></div>
+<label>Lien visio (facultatif)<input name="link" type="url" value="${esc(m.link||'')}" placeholder="https://meet.google.com/…"></label>
+<fieldset><legend>Dates proposées</legend><div id="slots" style="display:grid;gap:6px">${sl.map(slotIn).join('')}</div><button type="button" class="link" data-a="addslot">+ Ajouter une date</button></fieldset>`}
+function fCR(m){const c=m.cr||{},def=c.present||mems().filter(p=>{const v=ansOf(m,p.id)?.votes?.[m.chosen];return v==='oui'||v==='peut'}).map(p=>p.id);return `<h3>Compte rendu</h3><p class="sub" style="margin:0">${esc(m.title)} · ${esc(fdt(mWhen(m)))}</p>
+<fieldset><legend>Présents</legend><div class="chips">${mems().map(p=>`<label><input type="checkbox" name="pres" value="${esc(p.id)}"${def.includes(p.id)?' checked':''}>${esc(p.name)}</label>`).join('')}</div></fieldset>
+<label>Ce qui s’est dit<textarea name="text" rows="5">${esc(c.text||'')}</textarea></label>
+<label>Décisions prises<textarea name="decisions" rows="3">${esc(c.decisions||'')}</textarea></label>
+<label>Actions à faire (une par ligne)<textarea name="actions" rows="3" placeholder="Tom : commander les plaques de plâtre">${esc(c.actions||'')}</textarea></label>`}
 const who=(sel)=>`<div class="chips">${mems().map(m=>`<label><input type="checkbox" name="who" value="${esc(m.id)}"${sel.includes(m.id)?' checked':''}>${esc(m.name)}</label>`).join('')}</div>`;
 const taskOpts=sel=>tasks.filter(t=>t.status!=='done'||t.id===sel).sort((x,y)=>(x.zone+x.title).localeCompare(y.zone+y.title)).map(t=>`<option value="${esc(t.id)}"${t.id===sel?' selected':''}>${esc(zname(t.zone))} · ${esc(t.title)}</option>`).join('');
 const phEdit=ps=>ps?.length?`<fieldset><legend>Photos déjà ajoutées</legend><div class="phs">${ps.map((x,i)=>`<span class="phx">${thumb(x)}${x.k?`<small>${esc(x.k)}</small>`:''}<label class="chk"><input type="checkbox" name="rmph" value="${i}">retirer</label></span>`).join('')}</div></fieldset>`:'';
@@ -222,7 +259,7 @@ function fMat(m,pre){m=m||{};return `<h3>${m.id?'Modifier l’article':'Matérie
 <label>Pour quelle tâche ?<select name="task"><option value="">— Aucune —</option>${taskOpts(m.task||pre.task)}</select></label>
 <div class="two"><label>Qui l’achète ?<select name="buyer"><option value="">—</option>${mems().map(x=>`<option value="${esc(x.id)}"${x.id===m.buyer?' selected':''}>${esc(x.name)}</option>`).join('')}</select></label><label>Pour quand ?<input name="due" type="date" value="${esc(m.due||'')}"></label></div>
 <label>Notes<input name="notes" value="${esc(m.notes||'')}" placeholder="Magasin, référence…"></label>`}
-function openForm(kind,obj,pre={}){cur={kind,obj};$('#fb').innerHTML=({task:fTask,log:fLog,mat:fMat})[kind](obj,pre);$('#fDel').hidden=!obj;$('#fErr').textContent='';if(!$('#dlg').open)$('#dlg').showModal();hydrate()}
+function openForm(kind,obj,pre={}){cur={kind,obj};$('#fb').innerHTML=({task:fTask,log:fLog,mat:fMat,meet:fMeet,cr:fCR})[kind](obj,pre);$('#fDel').hidden=!obj||kind==='cr';$('#fErr').textContent='';if(!$('#dlg').open)$('#dlg').showModal();hydrate()}
 $('#fCan').onclick=()=>$('#dlg').close();
 $('#f').addEventListener('submit',async ev=>{ev.preventDefault();const F=ev.target.elements,{kind,obj}=cur,er=$('#fErr'),ok=$('#fOk');
  const chk=n=>[...ev.target.querySelectorAll(`input[name="${n}"]:checked`)].map(i=>i.value),rm=chk('rmph'),keep=()=>(obj?.photos||[]).filter((_,i)=>!rm.includes(String(i)));
@@ -234,12 +271,15 @@ $('#f').addEventListener('submit',async ev=>{ev.preventDefault();const F=ev.targ
    const ph=keep();ok.textContent='Envoi…';for(const f of F.ph.files)ph.push(await up(f));
    const tk=tasks.find(t=>t.id===F.task.value);d={date:F.date.value||today(),who:w,zone:tk?.zone||F.zone.value,task:F.task.value,text:F.text.value.trim(),photos:ph};col='ch_log';
    if(F.fin?.checked&&F.task.value){const t=tasks.find(t=>t.id===F.task.value);if(t)await db.collection('ch_tasks').doc(t.id).set({...strip(t),status:'done'})}}
+  else if(kind==='meet'){if(!F.title.value.trim())throw{message:'Donne un sujet à la réunion.'};const sl=[...ev.target.querySelectorAll('input[name="slot"]')].filter(i=>i.value).map(i=>({id:i.dataset.sid||Math.random().toString(36).slice(2,9),dt:i.value}));if(!sl.length)throw{message:'Propose au moins une date.'};const lk=F.link.value.trim();if(lk&&!/^https:\/\//.test(lk))throw{message:'Le lien visio doit commencer par https://'};
+   const ch=sl.some(s=>s.id===obj?.chosen)?obj.chosen:null;d={title:F.title.value.trim(),agenda:F.agenda.value.trim(),mode:F.mode.value,place:F.place.value.trim(),link:lk,slots:sl,status:ch?(obj?.status||'prevue'):'sondage',chosen:ch,cr:obj?.cr||null};col='ch_meet'}
+  else if(kind==='cr'){d={...strip(obj),cr:{present:chk('pres'),text:F.text.value.trim(),decisions:F.decisions.value.trim(),actions:F.actions.value.trim(),by:me||'',at:Date.now()}};col='ch_meet'}
   else{if(!F.name.value.trim())throw{message:'Indique l’article.'};const t=tasks.find(t=>t.id===F.task.value);
    d={name:F.name.value.trim(),qty:F.qty.value.trim(),task:F.task.value,zone:t?.zone||obj?.zone||'',buyer:F.buyer.value,due:F.due.value,notes:F.notes.value.trim(),done:!!obj?.done,doneAt:obj?.doneAt||null};col='ch_mat'}
   d.createdAt=obj?.createdAt||Date.now();d.by=obj?.by||me||'';
   await (obj?db.collection(col).doc(obj.id):db.collection(col).doc()).set(d);$('#dlg').close();toast('Enregistré')}
  catch(e){er.textContent=msg(e)}finally{ok.disabled=false;ok.textContent='Enregistrer'}});
-$('#fDel').onclick=async()=>{const {kind,obj}=cur;$('#dlg').close();if(await ask('Supprimer ?','<p>Cette suppression est définitive.</p>','Supprimer')){try{await db.collection({task:'ch_tasks',log:'ch_log',mat:'ch_mat'}[kind]).doc(obj.id).delete();toast('Supprimé')}catch(x){toast(msg(x))}}};
+$('#fDel').onclick=async()=>{const {kind,obj}=cur;$('#dlg').close();if(await ask('Supprimer ?','<p>Cette suppression est définitive.</p>','Supprimer')){try{await db.collection({task:'ch_tasks',log:'ch_log',mat:'ch_mat',meet:'ch_meet'}[kind]).doc(obj.id).delete();if(kind==='meet')mopen='';toast('Supprimé');render()}catch(x){toast(msg(x))}}};
 function ask(title,html,okLabel){return new Promise(res=>{$('#cfT').textContent=title;$('#cfX').innerHTML=html;$('#cfOk').textContent=okLabel;const d=$('#cf');
  const done=v=>{d.onclose=null;d.close();res(v)};$('#cfOk').onclick=()=>done(true);$('#cfNo').onclick=()=>done(false);d.onclose=()=>res(false);d.showModal()})}
 
@@ -250,6 +290,15 @@ document.addEventListener('click',async ev=>{if(ev.target.closest('a'))return;co
  if(a==='newtask')return openForm('task',null,{d:el.dataset.d});
  if(a==='newmat')return openForm('mat',null,{task:el.dataset.task});
  if(a==='newlog')return openForm('log',null,{task:el.dataset.task});
+ if(a==='meet'){mopen=id;return render()}
+ if(a==='gomeet'){mopen=id;if(view==='reunions')return render();location.hash='reunions';return}
+ if(a==='mback'){mopen='';return render()}
+ if(a==='editmeet')return openForm('meet',meets.find(x=>x.id===id));
+ if(a==='cr')return openForm('cr',meets.find(x=>x.id===id));
+ if(a==='addslot'){$('#slots').insertAdjacentHTML('beforeend',slotIn({}));return}
+ if(a==='vote'){if(!mem(me))return toast('Choisis ton prénom en haut');const m=meets.find(x=>x.id===id),s=el.dataset.s,c=ansOf(m,me)?.votes?.[s]||'';try{await saveAns(m,{votes:{[s]:{'':'oui',oui:'peut',peut:'non',non:'oui'}[c]}})}catch(x){toast(msg(x))}return}
+ if(a==='mmode'){if(!mem(me))return;const m=meets.find(x=>x.id===id);try{await saveAns(m,{mode:el.dataset.k})}catch(x){toast(msg(x))}return}
+ if(a==='pick'||a==='unpick'){const m=meets.find(x=>x.id===id),s=el.dataset.s;if(a==='pick'&&!await ask('Programmer la réunion ?',`<p>${esc(m.title)} : ${esc(fdt((m.slots||[]).find(x=>x.id===s)?.dt))}</p>`,'Programmer'))return;try{await db.collection('ch_meet').doc(id).set({...strip(m),status:a==='pick'?'prevue':'sondage',chosen:a==='pick'?s:null});toast(a==='pick'?'Réunion programmée':'Retour au sondage')}catch(x){toast(msg(x))}return}
  if(a==='zone'){tf={...tf,zone:el.dataset.z,st:''};location.hash='taches';return}
  if(a==='fst'){tf.st=el.dataset.k;return render()}
  if(a==='pm'){pmode=el.dataset.k;return render()}
@@ -260,10 +309,10 @@ document.addEventListener('click',async ev=>{if(ev.target.closest('a'))return;co
  if(a==='logout'){await sb.auth.signOut();location.reload()}});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('[tabindex][data-a]'))e.target.click()});
 $('#view').addEventListener('change',e=>{const i=e.target.id,v=e.target.value;if(i==='fz')tf.zone=v;else if(i==='fp')tf.poste=v;else if(i==='fm')tf.mine=e.target.checked;else if(i==='jw')jf.who=v;else if(i==='jz')jf.zone=v;else return;render()});
-$('#fab').onclick=()=>openForm(view==='journal'||view==='avancement'?'log':view==='materiel'?'mat':'task',null,{zone:tf.zone});
+$('#fab').onclick=()=>openForm(view==='journal'||view==='avancement'?'log':view==='materiel'?'mat':view==='reunions'?'meet':'task',null,{zone:tf.zone});
 function fillMe(){const s=$('#me');$('#meWrap').hidden=!cfg;if(!cfg)return;s.innerHTML='<option value="">—</option>'+mems().map(m=>`<option value="${esc(m.id)}"${m.id===me?' selected':''}>${esc(m.name)}</option>`).join('')}
 $('#me').addEventListener('change',e=>{me=e.target.value;try{localStorage.setItem('hameau-me',me)}catch(_){}render()});
-function route(){const h=location.hash.slice(1);view=['avancement','taches','planning','journal','presences','materiel'].includes(h)?h:'avancement';render()}
+function route(){const h=location.hash.slice(1);view=['avancement','taches','planning','journal','presences','reunions','materiel'].includes(h)?h:'avancement';render()}
 addEventListener('hashchange',route);route();
 
 const CFG=window.HAMEAU||{};
@@ -303,7 +352,7 @@ async function start(session){if(started)return;started=true;
   if(!mem(me)){const m=mems().find(x=>(x.email||'').toLowerCase()===email);if(m){me=m.id;try{localStorage.setItem('hameau-me',me)}catch(_){}}}
   fillMe();render()},e=>{loaded=true;clearTimeout(timer);status('Impossible de charger : '+msg(e));render()});
  const sub=(c,set)=>db.collection(c).onSnapshot(s=>{set(s.docs.map(d=>({id:d.id,...d.data()})));render()},e=>status('Impossible de charger : '+msg(e)));
- sub('ch_tasks',v=>tasks=v);sub('ch_log',v=>logs=v);sub('ch_dispo',v=>dispo=v);sub('ch_mat',v=>mats=v)}
+ sub('ch_tasks',v=>tasks=v);sub('ch_log',v=>logs=v);sub('ch_dispo',v=>dispo=v);sub('ch_mat',v=>mats=v);sub('ch_meet',v=>meets=v);sub('ch_meetans',v=>mans=v)}
 
 if(!sb){loaded=true;$('#view').innerHTML='<section><h2>Site pas encore branché</h2><p>Renseigne l’adresse et la clé Supabase dans <code>config.js</code>.</p></section>'}
 else{sb.auth.getSession().then(({data})=>{if(data.session)start(data.session);else{loaded=true;loginView()}});
