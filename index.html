@@ -107,7 +107,7 @@ fieldset{border:1px solid var(--line);border-radius:10px;padding:8px 12px 12px;m
 @media(max-width:760px){.week{grid-template-columns:minmax(0,1fr)}.week>li{min-height:0}}
 @media(max-width:600px){.sum,.two{grid-template-columns:minmax(0,1fr)}.days li{grid-template-columns:minmax(0,1fr)}.zones li{grid-template-columns:minmax(0,1fr) 3.5em}.zones .bar1{grid-column:1/-1;grid-row:2}}
 </style></head><body>
-<header><div class="wrap"><div class="top"><h1>Le chantier du hameau</h1><div class="tr"><span id="newsMount"></span><a href="https://scep-sidi.github.io/comptes-hameau/">Les comptes →</a><label class="mesel" id="meWrap" hidden>Je suis <select id="me"></select></label></div></div>
+<header><div class="wrap"><div class="top"><h1>Le chantier du hameau</h1><div class="tr"><span id="newsMount"></span><a href="https://scep-sidi.github.io/comptes-hameau/">Les comptes →</a><a href="https://scep-sidi.github.io/vie-hameau/">La vie →</a><label class="mesel" id="meWrap" hidden>Je suis <select id="me"></select></label></div></div>
 <nav><a href="#avancement" data-v="avancement">Avancement</a><a href="#taches" data-v="taches">Tâches</a><a href="#planning" data-v="planning">Planning</a><a href="#journal" data-v="journal">Journal</a><a href="#presences" data-v="presences">Présences</a><a href="#weekends" data-v="weekends">Week-ends</a><a href="#reunions" data-v="reunions">Réunions</a><a href="#materiel" data-v="materiel">Matériel</a><a href="#photos" data-v="photos">Photos</a></nav></div></header>
 <p id="status"></p>
 <main class="wrap" id="view"><p class="empty">Chargement du chantier…</p></main>
@@ -456,7 +456,7 @@ function loginView(note){$('#fab').hidden=true;$('#meWrap').hidden=true;
  $('#view').innerHTML=`<section><h2>Connexion</h2><p>Même adresse e-mail et même mot de passe que pour l’appli des comptes.</p>${note?`<p class="err">${esc(note)}</p>`:''}
  <form id="lg" class="pad" style="padding:0;max-width:420px"><label>Adresse e-mail<input name="email" type="email" autocomplete="email" required></label><label>Mot de passe<input name="pw" type="password" autocomplete="current-password" minlength="6" required></label><p class="err" id="lgErr"></p>
  <div class="btns" style="justify-content:flex-start"><button class="pri" name="go" value="in">Se connecter</button><button class="ghost" name="go" value="up">Créer mon compte</button></div>
- <p class="sub">Pas encore de compte ? Choisis un mot de passe (6 caractères minimum) et appuie sur « Créer mon compte ».</p></form></section>`;
+ <p class="sub">Pas encore de compte ? Choisis un mot de passe (6 caractères minimum) et appuie sur « Créer mon compte ».</p><p class="sub"><b>Mot de passe oublié ?</b> Demande à Alexandre un mot de passe provisoire, puis change-le dans Les comptes → Réglages → Mon mot de passe.</p></form></section>`;
  $('#lg').addEventListener('submit',async e=>{e.preventDefault();const f=e.target.elements,mode=e.submitter?.value||'in',em=f.email.value.trim().toLowerCase(),pw=f.pw.value,er=$('#lgErr');er.textContent='';
   const r=mode==='up'?await sb.auth.signUp({email:em,password:pw}):await sb.auth.signInWithPassword({email:em,password:pw});
   if(r.error){er.textContent=/invalid login/i.test(r.error.message)?'E-mail ou mot de passe incorrect.':/already registered/i.test(r.error.message)?'Ce compte existe déjà : appuie sur « Se connecter ».':r.error.message;return}
