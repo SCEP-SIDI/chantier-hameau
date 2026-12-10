@@ -362,21 +362,24 @@ function vPh(){const ok=tasks.filter(avap);
 // --- Week-ends chantier
 const weDays=w=>{const o=[];for(let d=w.start;d<=(w.end||w.start)&&o.length<10;d=addD(d,1))o.push(d);return o};
 const regOf=(w,p)=>wregs.find(r=>r.id===w.id+'_'+p)?.state||'';
+const gstOf=(w,p)=>+(wregs.find(r=>r.id===w.id+'_'+p)?.guests)||0;
+const gTxt=g=>g?` + ${g} invité${g>1?'s':''}`:'';
+const weCount=w=>mems().filter(p=>regOf(w,p.id)==='oui').reduce((a,p)=>a+1+gstOf(w,p.id),0);
 const RG={oui:'Je viens',peut:'Peut-être',non:'Je ne viens pas'};
 function vWe(){if(weOpen){const w=wes.find(x=>x.id===weOpen);if(w)return weDetail(w);weOpen=''}
  const up=wes.filter(w=>(w.end||w.start)>=today()).sort((a,b)=>a.start.localeCompare(b.start)),past=wes.filter(w=>(w.end||w.start)<today()).sort((a,b)=>b.start.localeCompare(a.start));
- const card=w=>{const n=mems().filter(p=>regOf(w,p.id)==='oui').length,tk=(w.tasks||[]).map(byId).filter(Boolean),dn=tk.filter(t=>t.status==='done').length,me2=regOf(w,me);
-  return `<li data-a="weopen" data-id="${esc(w.id)}" tabindex="0"><span class="m"><b>${esc(w.title)}</b><small>${esc(fd(w.start,{weekday:'short',day:'numeric',month:'long'}))}${w.end&&w.end!==w.start?' → '+esc(fd(w.end,{weekday:'short',day:'numeric',month:'long'})):''} · ${n} inscrit${n>1?'s':''} · ${tk.length} tâche${tk.length>1?'s':''}${tk.length?` (${dn} finie${dn>1?'s':''})`:''}</small></span><span class="pill ${me2==='oui'?'done':me2==='peut'?'doing':'todo'}">${me2?RG[me2]:'Pas répondu'}</span></li>`};
+ const card=w=>{const n=weCount(w),tk=(w.tasks||[]).map(byId).filter(Boolean),dn=tk.filter(t=>t.status==='done').length,me2=regOf(w,me);
+  return `<li data-a="weopen" data-id="${esc(w.id)}" tabindex="0"><span class="m"><b>${esc(w.title)}</b><small>${esc(fd(w.start,{weekday:'short',day:'numeric',month:'long'}))}${w.end&&w.end!==w.start?' → '+esc(fd(w.end,{weekday:'short',day:'numeric',month:'long'})):''} · ${n} personne${n>1?'s':''} · ${tk.length} tâche${tk.length>1?'s':''}${tk.length?` (${dn} finie${dn>1?'s':''})`:''}</small></span><span class="pill ${me2==='oui'?'done':me2==='peut'?'doing':'todo'}">${me2?RG[me2]:'Pas répondu'}</span></li>`};
  let h=`<section><div class="sh"><h2>Week-ends chantier</h2><button class="pri" data-a="wenew">+ Proposer un week-end</button></div><p class="sub">On propose des dates, chacun s’inscrit, et l’appli prépare la liste des tâches, du matériel et la météo.</p></section>`;
  h+=`<section><h2>À venir</h2>${up.length?`<ul class="tasks wel">${up.map(card).join('')}</ul>`:'<p class="empty">Aucun week-end prévu.</p>'}</section>`;
  if(past.length)h+=`<section><h2>Passés</h2><ul class="tasks wel">${past.map(card).join('')}</ul></section>`;
  $('#view').innerHTML=h}
 function weDetail(w){const ds_=weDays(w),tk=(w.tasks||[]).map(byId).filter(Boolean).sort(byT),ids=new Set(tk.map(t=>t.id)),mt=mats.filter(m=>ids.has(m.task)&&!m.done),dn=tk.filter(t=>t.status==='done').length,mine=regOf(w,me);
- const grp=k=>mems().filter(p=>regOf(w,p.id)===k);
+ const grp=k=>mems().filter(p=>regOf(w,p.id)===k),lst=k=>grp(k).map(p=>p.name+gTxt(gstOf(w,p.id))).join(', '),G=grp('oui').reduce((a,p)=>a+gstOf(w,p.id),0);
  let h=`<section class="filters"><button class="ghost" data-a="weback">‹ Tous les week-ends</button><button class="ghost" data-a="weedit" data-id="${esc(w.id)}">Modifier</button></section>
  <section><h2>${esc(w.title)}</h2><p class="sub">${esc(fdt(w.start))}${w.end&&w.end!==w.start?' → '+esc(fdt(w.end)):''}${w.by?' · proposé par '+esc(nm(w.by)):''}</p>${w.goal?`<p class="tx">${esc(w.goal)}</p>`:''}
- ${mem(me)?`<div class="seg" style="margin-top:10px">${Object.entries(RG).map(([k,v])=>`<button data-a="wereg" data-id="${esc(w.id)}" data-k="${k}" class="${mine===k?'on':''}">${v}</button>`).join('')}</div>`:'<p class="sub">Choisis ton prénom en haut pour t’inscrire.</p>'}</section>
- <section class="sum"><div><p class="lab">Qui vient</p><p class="big num">${grp('oui').length}</p><p class="sub">${grp('oui').length?esc(names(grp('oui').map(p=>p.id))):'Personne pour l’instant'}${grp('peut').length?` · peut-être : ${esc(names(grp('peut').map(p=>p.id)))}`:''}${grp('non').length?` · absents : ${esc(names(grp('non').map(p=>p.id)))}`:''}</p></div>
+ ${mem(me)?`<div class="seg" style="margin-top:10px">${Object.entries(RG).map(([k,v])=>`<button data-a="wereg" data-id="${esc(w.id)}" data-k="${k}" class="${mine===k?'on':''}">${v}</button>`).join('')}</div>${mine&&mine!=='non'?` <button class="link" data-a="wereg" data-id="${esc(w.id)}" data-k="${mine}">Invités : ${gstOf(w,me)} · modifier</button>`:''}`:'<p class="sub">Choisis ton prénom en haut pour t’inscrire.</p>'}</section>
+ <section class="sum"><div><p class="lab">Qui vient</p><p class="big num">${weCount(w)}</p><p class="sub">${grp('oui').length?`${grp('oui').length} du hameau${G?` + ${G} invité${G>1?'s':''}`:''} : ${esc(lst('oui'))}`:'Personne pour l’instant'}${grp('peut').length?` · peut-être : ${esc(lst('peut'))}`:''}${grp('non').length?` · absents : ${esc(names(grp('non').map(p=>p.id)))}`:''}</p></div>
  <div class="mine"><p class="lab">Météo</p><ul class="mini-l">${ds_.map(d=>`<li style="cursor:default"><span>${esc(fd(d))}</span><small>${wx(d,tk,true)}</small></li>`).join('')}</ul></div></section>
  <section><div class="sh"><h2>Tâches prévues (${dn}/${tk.length} finies)</h2><button class="ghost" data-a="wetasks" data-id="${esc(w.id)}">Choisir les tâches</button></div>${tk.length?`<ul class="tasks">${tk.map(t=>taskRow(t,true)).join('')}</ul>`:'<p class="empty">Aucune tâche choisie. Ajoute celles à faire pendant ce week-end.</p>'}</section>
  <section><div class="sh"><h2>Matériel à prévoir (${mt.length})</h2>${tk.length?`<button class="ghost" data-a="newmat" data-task="${esc(tk.find(t=>t.status!=='done')?.id||tk[0].id)}">+ Matériel</button>`:''}</div>${mt.length?`<ul class="mat">${mt.map(matRow).join('')}</ul>`:'<p class="empty">Rien à acheter pour les tâches de ce week-end.</p>'}</section>`;
@@ -406,7 +409,8 @@ async function w2Click(a,el){const id=el.dataset.id;
  const w=wes.find(x=>x.id===id);
  if(a==='weedit')return weForm(w);
  if(a==='wetasks')return weTasks(w);
- if(a==='wereg'){if(!mem(me))return toast('Choisis ton prénom en haut');const k=el.dataset.k;await db.collection('ch_wereg').doc(w.id+'_'+me).set({we:w.id,person:me,state:k,at:Date.now()});
+ if(a==='wereg'){if(!mem(me))return toast('Choisis ton prénom en haut');const k=el.dataset.k;let g=0;if(k!=='non'){const f=await formAsk(k==='oui'?'Tu viens au week-end':'Tu viendras peut-être',`<label>Combien d’invités viennent avec toi ? (personnes extérieures au hameau)<input name="g" type="number" min="0" max="30" inputmode="numeric" value="${gstOf(w,me)}"></label><p class="sub">Tout le monde sera prévenu, pour prévoir les lits et les repas.</p>`,'Valider');if(!f)return;g=Math.max(0,Math.min(30,parseInt(f.g)||0))}
+  await db.collection('ch_wereg').doc(w.id+'_'+me).set({we:w.id,person:me,state:k,guests:g,at:Date.now()});
   for(const d of weDays(w))await db.collection('ch_dispo').doc(me+'_'+d).set({person:me,date:d,state:k,by:me});toast(RG[k]);return}
  if(a==='cr2task'){const m=meets.find(x=>x.id===id),line=crLines(m.cr)[+el.dataset.i];if(!line)return;const g=guessTask(line);
   return openForm('task',null,{title:g.title,who:g.who,zone:g.zone,notes:`Décidé à la réunion « ${m.title} »${mWhen(m)?' du '+fd(mWhen(m).slice(0,10),{day:'numeric',month:'long'}):''}.`,meet:m.id,line})}}
@@ -416,7 +420,7 @@ function depsCross(p,n,nid_){if(!n||!p||n.status!=='done'||p.status==='done')ret
  for(const t of tasks.filter(x=>(x.after||[]).includes(nid_)&&x.status!=='done'&&!blockers(x).length))window.HameauNews?.log({group:'Tâches',text:`« ${t.title} » (${zname(t.zone)}) peut commencer : « ${n.title} » est finie${t.who?.length?' · '+names(t.who):''}`,url:'/chantier-hameau/#taches',to:t.who?.length?t.who:undefined})}
 function descr2(c,p,n){const who=mem(me)?nm(me):'Quelqu’un',U='/chantier-hameau/#';
  if(c==='ch_we'&&n&&!p)return {group:'Week-ends',text:`${who} propose un week-end chantier « ${n.title} » : ${fd(n.start,{weekday:'long',day:'numeric',month:'long'})}${n.end&&n.end!==n.start?' → '+fd(n.end,{weekday:'long',day:'numeric',month:'long'}):''}. Inscris-toi !`,url:U+'weekends'};
- if(c==='ch_wereg'&&n&&(!p||p.state!==n.state)&&n.state==='oui'){const w=wes.find(x=>x.id===n.we);return w?{group:'Week-ends',text:`${nm(n.person)} vient au week-end « ${w.title} »`,url:U+'weekends'}:null}
+ if(c==='ch_wereg'&&n&&n.state!=='non'&&(!p||p.state!==n.state||(+p.guests||0)!==(+n.guests||0))){const w=wes.find(x=>x.id===n.we);if(!w)return null;const g=+n.guests||0,chg=p&&p.state===n.state;return {group:'Week-ends',text:`${nm(n.person)} ${n.state==='oui'?'vient':'viendra peut-être'} au week-end « ${w.title} »${g?` avec ${g} invité${g>1?'s':''}`:chg?' sans invité finalement':''} · total prévu : ${weCount(w)} personne${weCount(w)>1?'s':''}`,url:U+'weekends'}}
  return null}
 
 function route(){const h=location.hash.slice(1);view=['avancement','taches','planning','journal','presences','reunions','materiel','weekends','photos'].includes(h)?h:'avancement';render()}
