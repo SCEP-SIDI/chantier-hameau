@@ -2,6 +2,7 @@
 <html lang="fr"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Chantier du hameau</title>
+<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#2f3d45"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Chantier"><link rel="icon" href="/icon.svg"><link rel="apple-touch-icon" href="/icon.svg">
 <meta name="description" content="Organisation du chantier du hameau : tâches par appartement, planning, journal de qui a fait quoi, présences et matériel à acheter.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -74,6 +75,9 @@ ul{list-style:none;margin:0;padding:0}
 .cell{width:100%;min-width:64px;min-height:44px;border:1px dashed var(--line);border-radius:8px;background:var(--bg);font-size:12px;font-weight:600}
 .cell.oui{background:var(--ok);color:#fff;border-style:solid}.cell.peut{background:color-mix(in srgb,var(--doing) 30%,transparent);border-style:solid}.cell.non{background:var(--soft);color:var(--mute);border-style:solid}
 .scroll{overflow-x:auto}
+.zg{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}.zc{display:grid;gap:8px;text-align:left;padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--bg);cursor:pointer;font-size:16px}.zc:hover{background:var(--soft)}.zc small{color:var(--mute);font-size:13px}
+.kan{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.kan .col{background:var(--soft);border-radius:12px;padding:10px;min-height:120px}.kan .col.doing{box-shadow:inset 0 3px 0 var(--doing)}.kan .col.done{box-shadow:inset 0 3px 0 var(--ok)}.kan h3{font-size:15px;margin:2px 0 6px}.kan .tasks li{background:var(--bg);border:0;border-radius:10px;margin-top:8px;grid-template-columns:minmax(0,1fr);gap:6px}.kan .tasks li:hover{background:var(--bg);box-shadow:0 0 0 2px var(--line)}.kan .pill{justify-self:start}
+@media(max-width:760px){.kan{grid-template-columns:minmax(0,1fr)}}
 .meets li{grid-template-columns:minmax(0,1fr) auto}.cell.ro{display:flex;align-items:center;justify-content:center;border-style:solid}.vt th{min-width:112px;white-space:normal}.vt thead th{text-transform:none}.vt tbody th{min-width:0}.mtd{margin:6px 0 0;font-size:13px;padding:6px;border-radius:8px;background:color-mix(in srgb,var(--acc) 18%,transparent);cursor:pointer}
 .mat li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:center;padding:10px 4px;border-top:1px solid var(--line)}.mat .m{cursor:pointer}.mat small{display:block;color:var(--mute);font-size:13px}.mat li.done b{text-decoration:line-through;color:var(--mute)}
 .ck{width:32px;height:32px;border-radius:8px;border:2px solid var(--line);background:var(--bg);font-weight:800;color:#fff}.ck.on{background:var(--ok);border-color:var(--ok)}
@@ -93,7 +97,7 @@ fieldset{border:1px solid var(--line);border-radius:10px;padding:8px 12px 12px;m
 @media(max-width:760px){.week{grid-template-columns:minmax(0,1fr)}.week>li{min-height:0}}
 @media(max-width:600px){.sum,.two{grid-template-columns:minmax(0,1fr)}.days li{grid-template-columns:minmax(0,1fr)}.zones li{grid-template-columns:minmax(0,1fr) 3.5em}.zones .bar1{grid-column:1/-1;grid-row:2}}
 </style></head><body>
-<header><div class="wrap"><div class="top"><h1>Le chantier du hameau</h1><div class="tr"><a href="https://scep-sidi.github.io/comptes-hameau/">Les comptes →</a><label class="mesel" id="meWrap" hidden>Je suis <select id="me"></select></label></div></div>
+<header><div class="wrap"><div class="top"><h1>Le chantier du hameau</h1><div class="tr"><span id="newsMount"></span><a href="https://scep-sidi.github.io/comptes-hameau/">Les comptes →</a><label class="mesel" id="meWrap" hidden>Je suis <select id="me"></select></label></div></div>
 <nav><a href="#avancement" data-v="avancement">Avancement</a><a href="#taches" data-v="taches">Tâches</a><a href="#planning" data-v="planning">Planning</a><a href="#journal" data-v="journal">Journal</a><a href="#presences" data-v="presences">Présences</a><a href="#reunions" data-v="reunions">Réunions</a><a href="#materiel" data-v="materiel">Matériel</a></nav></div></header>
 <p id="status"></p>
 <main class="wrap" id="view"><p class="empty">Chargement du chantier…</p></main>
@@ -103,6 +107,7 @@ fieldset{border:1px solid var(--line);border-radius:10px;padding:8px 12px 12px;m
 <div id="toast" role="status"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.min.js"></script>
 <script src="config.js"></script>
+<script src="/news.js"></script>
 <script>
 {
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
@@ -165,13 +170,14 @@ function vAv(){const done=tasks.filter(t=>t.status==='done').length,p=pct(tasks)
  h+='<section><button class="link" data-a="logout">Se déconnecter</button></section>';
  $('#view').innerHTML=h}
 
-function vTa(){const f=tf,l=tasks.filter(t=>(!f.zone||t.zone===f.zone)&&(!f.poste||t.poste===f.poste)&&(!f.st||t.status===f.st)&&(!f.mine||(t.who||[]).includes(me)));
- let h=`<section class="filters"><select id="fz" aria-label="Zone"><option value="">Toutes les zones</option>${zoneOpts(f.zone)}</select><select id="fp" aria-label="Poste"><option value="">Tous les postes</option>${POSTES.map(p=>`<option${p===f.poste?' selected':''}>${esc(p)}</option>`).join('')}</select><div class="seg">${[['','Toutes'],['todo','À faire'],['doing','En cours'],['done','Finies']].map(([k,v])=>`<button data-a="fst" data-k="${k}" class="${f.st===k?'on':''}">${v}</button>`).join('')}</div>${mem(me)?`<label class="chk"><input type="checkbox" id="fm"${f.mine?' checked':''}>Mes tâches</label>`:''}</section>`;
- if(!l.length)h+=`<p class="empty">${tasks.length?'Aucune tâche avec ces filtres.':'Aucune tâche pour l’instant. Ajoute la première avec « + Tâche ».'}</p>`;
- for(const g of GROUPS)for(const z of ZONES.filter(z=>z.g===g)){const zl=l.filter(t=>t.zone===z.id).sort(byT);if(!zl.length)continue;h+=`<section><div class="sh"><h2>${esc(z.name)}</h2><span class="sub">${pct(tasks.filter(t=>t.zone===z.id))} % fini</span></div><ul class="tasks">${zl.map(taskRow).join('')}</ul></section>`}
+function vTa(){const f=tf,base=tasks.filter(t=>(!f.poste||t.poste===f.poste)&&(!f.mine||(t.who||[]).includes(me)));
+ let h=`<section class="filters"><select id="fz" aria-label="Zone"><option value="">Toutes les zones</option>${zoneOpts(f.zone)}</select><select id="fp" aria-label="Poste"><option value="">Tous les postes</option>${POSTES.map(p=>`<option${p===f.poste?' selected':''}>${esc(p)}</option>`).join('')}</select>${mem(me)?`<label class="chk"><input type="checkbox" id="fm"${f.mine?' checked':''}>Mes tâches</label>`:''}</section>`;
+ if(!f.zone&&!f.mine){h+=GROUPS.map(g=>`<section><h2>${g}</h2><div class="zg">${ZONES.filter(z=>z.g===g).map(z=>{const l=base.filter(t=>t.zone===z.id),c=k=>l.filter(t=>(t.status||'todo')===k).length,q=pct(l);return `<button class="zc" data-a="zone" data-z="${z.id}"><b>${esc(z.name)}</b><span class="bar1"><i style="width:${q}%"></i></span><small>${l.length?`${c('todo')} à faire · ${c('doing')} en cours · ${c('done')} terminée${c('done')>1?'s':''}`:'Aucune tâche pour l’instant'}</small></button>`}).join('')}</div></section>`).join('');$('#view').innerHTML=h;return}
+ const z=ZONES.find(x=>x.id===f.zone),l=base.filter(t=>!f.zone||t.zone===f.zone);
+ h+=`<section><div class="sh"><div><button class="link" data-a="zall">‹ Toutes les zones</button><h2>${z?esc(z.name):'Mes tâches'}</h2></div><span class="sub">${pct(l)} % fini · ${l.length} tâche${l.length>1?'s':''}</span></div><div class="kan">${[['todo','À faire'],['doing','En cours'],['done','Terminées']].map(([k,v])=>{const c=l.filter(t=>(t.status||'todo')===k).sort(byT);return `<div class="col ${k}"><h3>${v} <span class="sub">(${c.length})</span></h3>${c.length?`<ul class="tasks">${c.map(t=>taskRow(t,!z)).join('')}</ul>`:'<p class="empty">Rien ici.</p>'}</div>`}).join('')}</div>${z?`<p><button class="ghost" data-a="newtask" data-z="${z.id}">+ Ajouter une tâche : ${esc(z.name)}</button></p>`:''}</section>`;
  $('#view').innerHTML=h}
-function taskRow(t){const n=mats.filter(m=>m.task===t.id&&!m.done).length,ph=(t.photos||[]).length,sm=o=>fd(o,{day:'numeric',month:'short'});
- const bits=[t.poste,names(t.who),t.start?sm(t.start)+(t.end&&t.end!==t.start?' → '+sm(t.end):''):'',n?n+' achat'+(n>1?'s':'')+' à faire':'',ph?ph+' photo'+(ph>1?'s':''):''].filter(Boolean);
+function taskRow(t,sz){const n=mats.filter(m=>m.task===t.id&&!m.done).length,ph=(t.photos||[]).length,sm=o=>fd(o,{day:'numeric',month:'short'});
+ const bits=[sz?zname(t.zone):'',t.poste,names(t.who),t.start?sm(t.start)+(t.end&&t.end!==t.start?' → '+sm(t.end):''):'',n?n+' achat'+(n>1?'s':'')+' à faire':'',ph?ph+' photo'+(ph>1?'s':''):''].filter(Boolean);
  return `<li class="${t.status||'todo'}" data-a="task" data-id="${esc(t.id)}" tabindex="0"><button class="pill ${t.status||'todo'}" data-a="cyc" data-id="${esc(t.id)}" aria-label="Statut : ${ST[t.status]||'À faire'}, toucher pour changer">${ST[t.status]||'À faire'}</button><span class="m"><b>${esc(t.title)}</b><small>${bits.map(esc).join(' · ')}</small></span></li>`}
 
 function vPl(){let h=`<section class="filters"><div class="seg">${[['semaine','Semaine'],['frise','Frise']].map(([k,v])=>`<button data-a="pm" data-k="${k}" class="${pmode===k?'on':''}">${v}</button>`).join('')}</div>${pmode==='semaine'?weekNav():''}</section>`;
@@ -181,7 +187,7 @@ const weekNav=()=>`<div class="wk"><button class="ghost" data-a="wk" data-n="-7"
 function weekView(){const days=[...Array(7)].map((_,i)=>addD(week,i));
  return `<section><ol class="week">${days.map(d=>{const pr=dispo.filter(x=>x.date===d&&(x.state==='oui'||x.state==='peut')),tk=active(d).sort(byT);return `<li class="${d===today()?'today':''}"><div class="dh"><b>${fd(d,{weekday:'long',day:'numeric'})}</b><button class="mini" data-a="newtask" data-d="${d}" aria-label="Ajouter une tâche le ${fd(d)}">+</button></div><p class="pres">${pr.length?pr.map(x=>`<span class="who ${x.state}">${esc(nm(x.person))}${x.state==='peut'?' ?':''}</span>`).join(''):'<span class="sub">Personne d’inscrit</span>'}</p>${meetsOn(d).map(m=>`<p class="mtd" data-a="gomeet" data-id="${esc(m.id)}"><b>Réunion ${esc((mWhen(m).split('T')[1]||'').replace(':','h'))}</b> · ${esc(m.title)}</p>`).join('')}${tk.length?`<ul class="dt">${tk.map(t=>`<li class="${t.status||'todo'}" data-a="task" data-id="${esc(t.id)}"><b>${esc(t.title)}</b><small>${esc(zname(t.zone))}${t.who?.length?' · '+esc(names(t.who)):''}</small></li>`).join('')}</ul>`:''}</li>`}).join('')}</ol><p class="sub">Les présences se remplissent dans l’onglet <a href="#presences">Présences</a>. Une tâche apparaît ici dès qu’elle a des dates.</p></section>`}
 function gantt(){const dated=tasks.filter(t=>t.start),nod=tasks.filter(t=>!t.start&&t.status!=='done').sort(byT);
- const rest=nod.length?`<section><h2>Tâches sans dates</h2><ul class="tasks">${nod.map(taskRow).join('')}</ul></section>`:'';
+ const rest=nod.length?`<section><h2>Tâches sans dates</h2><ul class="tasks">${nod.map(t=>taskRow(t)).join('')}</ul></section>`:'';
  if(!dated.length)return '<section><p class="empty">Aucune tâche n’a encore de dates. Mets une date de début et de fin à tes tâches pour les voir sur la frise.</p></section>'+rest;
  let a=dated.reduce((m,t)=>t.start<m?t.start:m,today());const b=dated.reduce((m,t)=>(t.end||t.start)>m?(t.end||t.start):m,addD(today(),90));
  a=ds(new Date(pd(a).getFullYear(),pd(a).getMonth(),1));
@@ -287,7 +293,8 @@ document.addEventListener('click',async ev=>{if(ev.target.closest('a'))return;co
  if(a==='task')return openForm('task',tasks.find(t=>t.id===id));
  if(a==='log')return openForm('log',logs.find(x=>x.id===id));
  if(a==='mat')return openForm('mat',mats.find(x=>x.id===id));
- if(a==='newtask')return openForm('task',null,{d:el.dataset.d});
+ if(a==='newtask')return openForm('task',null,{d:el.dataset.d,zone:el.dataset.z||tf.zone});
+ if(a==='zall'){tf.zone='';tf.mine=false;return render()}
  if(a==='newmat')return openForm('mat',null,{task:el.dataset.task});
  if(a==='newlog')return openForm('log',null,{task:el.dataset.task});
  if(a==='meet'){mopen=id;return render()}
@@ -299,7 +306,7 @@ document.addEventListener('click',async ev=>{if(ev.target.closest('a'))return;co
  if(a==='vote'){if(!mem(me))return toast('Choisis ton prénom en haut');const m=meets.find(x=>x.id===id),s=el.dataset.s,c=ansOf(m,me)?.votes?.[s]||'';try{await saveAns(m,{votes:{[s]:{'':'oui',oui:'peut',peut:'non',non:'oui'}[c]}})}catch(x){toast(msg(x))}return}
  if(a==='mmode'){if(!mem(me))return;const m=meets.find(x=>x.id===id);try{await saveAns(m,{mode:el.dataset.k})}catch(x){toast(msg(x))}return}
  if(a==='pick'||a==='unpick'){const m=meets.find(x=>x.id===id),s=el.dataset.s;if(a==='pick'&&!await ask('Programmer la réunion ?',`<p>${esc(m.title)} : ${esc(fdt((m.slots||[]).find(x=>x.id===s)?.dt))}</p>`,'Programmer'))return;try{await db.collection('ch_meet').doc(id).set({...strip(m),status:a==='pick'?'prevue':'sondage',chosen:a==='pick'?s:null});toast(a==='pick'?'Réunion programmée':'Retour au sondage')}catch(x){toast(msg(x))}return}
- if(a==='zone'){tf={...tf,zone:el.dataset.z,st:''};location.hash='taches';return}
+ if(a==='zone'){tf={...tf,zone:el.dataset.z,st:'',mine:false};if(view==='taches')return render();location.hash='taches';return}
  if(a==='fst'){tf.st=el.dataset.k;return render()}
  if(a==='pm'){pmode=el.dataset.k;return render()}
  if(a==='wk'){const n=+el.dataset.n;week=n?addD(week,n):monday(today());return render()}
@@ -317,6 +324,20 @@ addEventListener('hashchange',route);route();
 
 const CFG=window.HAMEAU||{};
 sb=window.supabase&&/^https:/.test(CFG.url||'')?window.supabase.createClient(CFG.url,CFG.key):null;
+const act=(c,p,n)=>{try{const e=descr(c,p,n);if(e&&e.text)window.HameauNews?.log(e)}catch(x){console.error(x)}};
+function descr(c,p,n){const who=mem(me)?nm(me):'Quelqu’un',U='/chantier-hameau/#';
+ if(c==='ch_tasks'){const t=n||p;if(!t)return null;const z=zname(t.zone);
+  if(!n)return {group:'Tâches',text:`${who} a supprimé la tâche « ${t.title} » (${z})`,url:U+'taches'};
+  if(!p)return {group:'Tâches',text:`${who} a créé la tâche « ${t.title} » (${z})${t.who?.length?' pour '+names(t.who):''}`,url:U+'taches'};
+  if(p.status!==n.status)return {group:'Tâches',text:n.status==='done'?`${who} a terminé « ${n.title} » (${z})`:n.status==='doing'?`${who} a commencé « ${n.title} » (${z})`:`${who} a remis « ${n.title} » à faire (${z})`,url:U+'taches'};
+  const np=(n.photos||[]).length-(p.photos||[]).length;if(np>0)return {group:'Photos',text:`${who} a ajouté ${np} photo${np>1?'s':''} à « ${n.title} » (${z})`,url:U+'taches',photos:(n.photos||[]).slice(-np).map(x=>x.p||x)};
+  return null}
+ if(c==='ch_log'&&n&&!p)return {group:'Journal',text:`${names(n.who)} : ${n.text.slice(0,160)}${n.text.length>160?'…':''} (${zname(n.zone)})`,url:U+'journal',photos:(n.photos||[]).slice(0,6)};
+ if(c==='ch_meet'&&n){if(!p)return {group:'Réunions',text:`${who} propose une réunion « ${n.title} » : ${n.slots.length} date${n.slots.length>1?'s':''} au choix, réponds au sondage`,url:U+'reunions'};
+  if(n.status!=='sondage'&&p.status==='sondage')return {group:'Réunions',text:`Réunion « ${n.title} » programmée : ${fdt(mWhen(n))}`,url:U+'reunions'};
+  if(n.cr&&!p.cr)return {group:'Réunions',text:`Compte rendu publié : « ${n.title} »`,url:U+'reunions'};return null}
+ if(c==='ch_mat'&&n){if(!p)return {group:'Matériel',text:`${who} a ajouté « ${n.name} »${n.qty?' × '+n.qty:''} à la liste de matériel`,url:U+'materiel'};if(n.done&&!p.done)return {group:'Matériel',text:`${who} a acheté « ${n.name} »`,url:U+'materiel'};return null}
+ return null}
 function makeDb(){const L=[],cache={},loading={};
  const snapDoc=(c,id)=>{const d=cache[c]?.get(id);return {id,exists:!!d,data:()=>d}};
  const snapCol=c=>({docs:[...(cache[c]||new Map())].map(([id,d])=>({id,exists:true,data:()=>d}))});
@@ -326,8 +347,8 @@ function makeDb(){const L=[],cache={},loading={};
  sb.channel('kv-chantier').on('postgres_changes',{event:'*',schema:'public',table:'kv'},p=>{const r=p.eventType==='DELETE'?p.old:p.new;const c=r?.coll;if(!c||!cache[c])return reload();if(p.eventType==='DELETE')cache[c].delete(r.id);else cache[c].set(r.id,r.data);emit(c)}).subscribe();
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)reload()});setInterval(()=>{if(!document.hidden)reload()},60000);
  const ref=(c,id)=>({id,
-  async set(d){const {error}=await sb.from('kv').upsert({coll:c,id,data:d,updated_at:new Date().toISOString()});if(error)throw error;(cache[c]??=new Map()).set(id,d);emit(c)},
-  async delete(){const {error}=await sb.from('kv').delete().eq('coll',c).eq('id',id);if(error)throw error;cache[c]?.delete(id);emit(c)},
+  async set(d){const prev=cache[c]?.get(id);const {error}=await sb.from('kv').upsert({coll:c,id,data:d,updated_at:new Date().toISOString()});if(error)throw error;(cache[c]??=new Map()).set(id,d);emit(c);act(c,prev,d)},
+  async delete(){const prev=cache[c]?.get(id);const {error}=await sb.from('kv').delete().eq('coll',c).eq('id',id);if(error)throw error;cache[c]?.delete(id);emit(c);act(c,prev,null)},
   onSnapshot(cb,err){L.push({c,id,cb});if(cache[c])cb(snapDoc(c,id));else load(c).catch(e=>err&&err(e))}});
  return {doc:p=>{const [c,i]=p.split('/');return ref(c,i)},collection:c=>({doc:i=>ref(c,i||crypto.randomUUID()),onSnapshot(cb,err){L.push({c,id:null,cb});if(cache[c])cb(snapCol(c));else load(c).catch(e=>err&&err(e))}})}}
 
@@ -350,7 +371,7 @@ async function start(session){if(started)return;started=true;
  db=makeDb();const email=(session.user.email||'').toLowerCase();
  db.doc('config/main').onSnapshot(s=>{cfg=s.exists?s.data():null;loaded=true;clearTimeout(timer);status('');
   if(!mem(me)){const m=mems().find(x=>(x.email||'').toLowerCase()===email);if(m){me=m.id;try{localStorage.setItem('hameau-me',me)}catch(_){}}}
-  fillMe();render()},e=>{loaded=true;clearTimeout(timer);status('Impossible de charger : '+msg(e));render()});
+  fillMe();render();window.HameauNews?.init({sb,app:'chantier',getMe:()=>me,mount:'#newsMount'})},e=>{loaded=true;clearTimeout(timer);status('Impossible de charger : '+msg(e));render()});
  const sub=(c,set)=>db.collection(c).onSnapshot(s=>{set(s.docs.map(d=>({id:d.id,...d.data()})));render()},e=>status('Impossible de charger : '+msg(e)));
  sub('ch_tasks',v=>tasks=v);sub('ch_log',v=>logs=v);sub('ch_dispo',v=>dispo=v);sub('ch_mat',v=>mats=v);sub('ch_meet',v=>meets=v);sub('ch_meetans',v=>mans=v)}
 
