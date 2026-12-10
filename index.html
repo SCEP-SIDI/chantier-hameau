@@ -75,6 +75,16 @@ ul{list-style:none;margin:0;padding:0}
 .cell{width:100%;min-width:64px;min-height:44px;border:1px dashed var(--line);border-radius:8px;background:var(--bg);font-size:12px;font-weight:600}
 .cell.oui{background:var(--ok);color:#fff;border-style:solid}.cell.peut{background:color-mix(in srgb,var(--doing) 30%,transparent);border-style:solid}.cell.non{background:var(--soft);color:var(--mute);border-style:solid}
 .scroll{overflow-x:auto}
+.wx{display:block;font-size:12px;color:var(--mute);margin-top:2px}.wx.bad{color:var(--neg,#b23b2a);font-weight:600}.wxw{display:block;font-size:12px;color:var(--neg,#b23b2a);font-weight:600;margin-top:2px}
+.tasks li.blk{opacity:.72}.gb.blk{background:repeating-linear-gradient(45deg,var(--mute) 0 4px,transparent 4px 8px);border:1px solid var(--mute)}
+.deps{display:grid;gap:8px;max-height:260px;overflow:auto;padding:4px 0}.deps b{font-size:13px;color:var(--mute)}
+.cmp{position:relative;aspect-ratio:4/3;overflow:hidden;border-radius:12px;background:var(--soft);--p:50%;touch-action:pan-y}.cmp img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.cmp .top{position:absolute;inset:0;clip-path:inset(0 0 0 var(--p))}
+.cmp .bar{position:absolute;top:0;bottom:0;left:var(--p);width:3px;margin-left:-1.5px;background:#fff;box-shadow:0 0 6px rgba(0,0,0,.5);pointer-events:none}
+.cmp .lb{position:absolute;top:8px;font-size:12px;font-weight:700;color:#fff;background:rgba(0,0,0,.55);padding:2px 8px;border-radius:999px;pointer-events:none}.cmp .lb.l{left:8px}.cmp .lb.r{right:8px}
+.cmp input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:ew-resize;min-height:0}
+.cmps{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px}.cmps figure{margin:0}.cmps figcaption{font-size:14px;margin-top:6px}.lnk{cursor:pointer;text-decoration:underline}
+.wel li{grid-template-columns:minmax(0,1fr) auto}.crl li{display:flex;justify-content:space-between;gap:8px;align-items:center;cursor:default}.crl .ok{color:var(--ok);font-size:13px;font-weight:600;white-space:nowrap}
+
 .zg{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}.zc{display:grid;gap:8px;text-align:left;padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--bg);cursor:pointer;font-size:16px}.zc:hover{background:var(--soft)}.zc small{color:var(--mute);font-size:13px}
 .kan{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.kan .col{background:var(--soft);border-radius:12px;padding:10px;min-height:120px}.kan .col.doing{box-shadow:inset 0 3px 0 var(--doing)}.kan .col.done{box-shadow:inset 0 3px 0 var(--ok)}.kan h3{font-size:15px;margin:2px 0 6px}.kan .tasks li{background:var(--bg);border:0;border-radius:10px;margin-top:8px;grid-template-columns:minmax(0,1fr);gap:6px}.kan .tasks li:hover{background:var(--bg);box-shadow:0 0 0 2px var(--line)}.kan .pill{justify-self:start}
 @media(max-width:760px){.kan{grid-template-columns:minmax(0,1fr)}}
@@ -98,7 +108,7 @@ fieldset{border:1px solid var(--line);border-radius:10px;padding:8px 12px 12px;m
 @media(max-width:600px){.sum,.two{grid-template-columns:minmax(0,1fr)}.days li{grid-template-columns:minmax(0,1fr)}.zones li{grid-template-columns:minmax(0,1fr) 3.5em}.zones .bar1{grid-column:1/-1;grid-row:2}}
 </style></head><body>
 <header><div class="wrap"><div class="top"><h1>Le chantier du hameau</h1><div class="tr"><span id="newsMount"></span><a href="https://scep-sidi.github.io/comptes-hameau/">Les comptes →</a><label class="mesel" id="meWrap" hidden>Je suis <select id="me"></select></label></div></div>
-<nav><a href="#avancement" data-v="avancement">Avancement</a><a href="#taches" data-v="taches">Tâches</a><a href="#planning" data-v="planning">Planning</a><a href="#journal" data-v="journal">Journal</a><a href="#presences" data-v="presences">Présences</a><a href="#reunions" data-v="reunions">Réunions</a><a href="#materiel" data-v="materiel">Matériel</a></nav></div></header>
+<nav><a href="#avancement" data-v="avancement">Avancement</a><a href="#taches" data-v="taches">Tâches</a><a href="#planning" data-v="planning">Planning</a><a href="#journal" data-v="journal">Journal</a><a href="#presences" data-v="presences">Présences</a><a href="#weekends" data-v="weekends">Week-ends</a><a href="#reunions" data-v="reunions">Réunions</a><a href="#materiel" data-v="materiel">Matériel</a><a href="#photos" data-v="photos">Photos</a></nav></div></header>
 <p id="status"></p>
 <main class="wrap" id="view"><p class="empty">Chargement du chantier…</p></main>
 <button id="fab" hidden>+</button>
@@ -150,10 +160,10 @@ async function shrink(file){if(!file.type.startsWith('image/')||file.size<700000
 async function up(file){const b=await shrink(file);const path=`chantier/${new Date().getFullYear()}/${crypto.randomUUID()}.jpg`;const {error}=await sb.storage.from('tickets').upload(path,b,{contentType:b.type||'image/jpeg'});if(error)throw error;return path}
 
 function render(){$$('nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===view));
- const fl={avancement:'+ Noter',taches:'+ Tâche',planning:'+ Tâche',journal:'+ Noter',materiel:'+ Matériel',reunions:'+ Réunion'}[view];$('#fab').hidden=!fl||!db;if(fl)$('#fab').textContent=fl;
+ const fl={avancement:'+ Noter',taches:'+ Tâche',planning:'+ Tâche',journal:'+ Noter',materiel:'+ Matériel',reunions:'+ Réunion',weekends:'+ Week-end'}[view];$('#fab').hidden=!fl||!db;if(fl)$('#fab').textContent=fl;
  if(!loaded){$('#view').innerHTML='<p class="empty">Chargement du chantier…</p>';return}
  if(!db)return;
- ({avancement:vAv,taches:vTa,planning:vPl,journal:vJo,presences:vPr,materiel:vMa,reunions:vRe})[view]();hydrate()}
+ ({avancement:vAv,taches:vTa,planning:vPl,journal:vJo,presences:vPr,materiel:vMa,reunions:vRe,weekends:vWe,photos:vPh})[view]();hydrate()}
 
 function vAv(){const done=tasks.filter(t=>t.status==='done').length,p=pct(tasks),mine=tasks.filter(t=>(t.who||[]).includes(me)&&t.status!=='done').sort(byT);
  let h=`<section class="sum"><div><p class="lab">Avancement global</p><p class="big num">${p} %</p><span class="bar1 lg"><i style="width:${p}%"></i></span><p class="sub">${done} tâche${done>1?'s':''} finie${done>1?'s':''} sur ${tasks.length} · ${tasks.filter(t=>t.status==='doing').length} en cours</p></div>
@@ -162,7 +172,7 @@ function vAv(){const done=tasks.filter(t=>t.status==='done').length,p=pct(tasks)
  h+=`<section><div class="sh"><h2>Réunions</h2><a class="ghost btn" href="#reunions">Voir</a></div><p style="margin:0">${nx?`Prochaine : <b>${esc(nx.title)}</b>, ${esc(fdt(mWhen(nx)))}`:'Aucune réunion programmée.'}</p>${po.length?`<p class="sub">${po.length} sondage${po.length>1?'s':''} de dates en cours${todo?` · <b>${todo} attend${todo>1?'ent':''} ta réponse</b>`:''}</p>`:''}</section>`}
  h+=`<section><h2>Par zone</h2>${GROUPS.map(g=>`<h3 class="g">${g}</h3><ul class="zones">${ZONES.filter(z=>z.g===g).map(z=>{const l=tasks.filter(t=>t.zone===z.id),q=pct(l),dn=l.filter(t=>t.status==='done').length,dg=l.filter(t=>t.status==='doing').length;return `<li data-a="zone" data-z="${z.id}"><span>${esc(z.name)}</span><span class="bar1"><i style="width:${q}%"></i></span><span class="num">${l.length?q+' %':'—'}</span><small>${l.length?`${dn}/${l.length} finies${dg?' · '+dg+' en cours':''}`:'Aucune tâche pour l’instant'}</small></li>`}).join('')}</ul>`).join('')}</section>`;
  const days=[...Array(7)].map((_,i)=>addD(today(),i));
- h+=`<section><div class="sh"><h2>Les 7 prochains jours</h2><a class="ghost btn" href="#planning">Planning</a></div><ul class="days">${days.map(d=>{const pr=dispo.filter(x=>x.date===d&&x.state==='oui'),tk=active(d).filter(t=>t.status!=='done');return `<li><b>${fd(d)}</b><span>${pr.length?esc(names(pr.map(x=>x.person))):'<span class="sub">Personne d’inscrit</span>'}</span><span class="sub">${tk.length?tk.length+' tâche'+(tk.length>1?'s':''):''}</span></li>`}).join('')}</ul></section>`;
+ h+=`<section><div class="sh"><h2>Les 7 prochains jours</h2><a class="ghost btn" href="#planning">Planning</a></div><ul class="days">${days.map(d=>{const pr=dispo.filter(x=>x.date===d&&x.state==='oui'),tk=active(d).filter(t=>t.status!=='done');return `<li><b>${fd(d)}${wx(d,tk)}</b><span>${pr.length?esc(names(pr.map(x=>x.person))):'<span class="sub">Personne d’inscrit</span>'}</span><span class="sub">${tk.length?tk.length+' tâche'+(tk.length>1?'s':''):''}</span></li>`}).join('')}</ul></section>`;
  const lj=sortL(logs).slice(0,5);
  h+=`<section><div class="sh"><h2>Derniers travaux notés</h2><a class="ghost btn" href="#journal">Journal</a></div>${lj.length?`<ul class="log">${lj.map(logRow).join('')}</ul>`:'<p class="empty">Le journal est vide. Note ce que tu as fait avec « + Noter ».</p>'}</section>`;
  const mp=mats.filter(m=>!m.done);
@@ -176,16 +186,16 @@ function vTa(){const f=tf,base=tasks.filter(t=>(!f.poste||t.poste===f.poste)&&(!
  const z=ZONES.find(x=>x.id===f.zone),l=base.filter(t=>!f.zone||t.zone===f.zone);
  h+=`<section><div class="sh"><div><button class="link" data-a="zall">‹ Toutes les zones</button><h2>${z?esc(z.name):'Mes tâches'}</h2></div><span class="sub">${pct(l)} % fini · ${l.length} tâche${l.length>1?'s':''}</span></div><div class="kan">${[['todo','À faire'],['doing','En cours'],['done','Terminées']].map(([k,v])=>{const c=l.filter(t=>(t.status||'todo')===k).sort(byT);return `<div class="col ${k}"><h3>${v} <span class="sub">(${c.length})</span></h3>${c.length?`<ul class="tasks">${c.map(t=>taskRow(t,!z)).join('')}</ul>`:'<p class="empty">Rien ici.</p>'}</div>`}).join('')}</div>${z?`<p><button class="ghost" data-a="newtask" data-z="${z.id}">+ Ajouter une tâche : ${esc(z.name)}</button></p>`:''}</section>`;
  $('#view').innerHTML=h}
-function taskRow(t,sz){const n=mats.filter(m=>m.task===t.id&&!m.done).length,ph=(t.photos||[]).length,sm=o=>fd(o,{day:'numeric',month:'short'});
- const bits=[sz?zname(t.zone):'',t.poste,names(t.who),t.start?sm(t.start)+(t.end&&t.end!==t.start?' → '+sm(t.end):''):'',n?n+' achat'+(n>1?'s':'')+' à faire':'',ph?ph+' photo'+(ph>1?'s':''):''].filter(Boolean);
- return `<li class="${t.status||'todo'}" data-a="task" data-id="${esc(t.id)}" tabindex="0"><button class="pill ${t.status||'todo'}" data-a="cyc" data-id="${esc(t.id)}" aria-label="Statut : ${ST[t.status]||'À faire'}, toucher pour changer">${ST[t.status]||'À faire'}</button><span class="m"><b>${esc(t.title)}</b><small>${bits.map(esc).join(' · ')}</small></span></li>`}
+function taskRow(t,sz){const bl=t.status!=='done'?blockers(t):[],n=mats.filter(m=>m.task===t.id&&!m.done).length,ph=(t.photos||[]).length,sm=o=>fd(o,{day:'numeric',month:'short'});
+ const bits=[bl.length?'🔒 attend « '+bl.map(x=>x.title).join(' », « ')+' »':'',sz?zname(t.zone):'',t.poste,names(t.who),t.start?sm(t.start)+(t.end&&t.end!==t.start?' → '+sm(t.end):''):'',n?n+' achat'+(n>1?'s':'')+' à faire':'',ph?ph+' photo'+(ph>1?'s':''):''].filter(Boolean);
+ return `<li class="${t.status||'todo'}${bl.length?' blk':''}" data-a="task" data-id="${esc(t.id)}" tabindex="0"><button class="pill ${t.status||'todo'}" data-a="cyc" data-id="${esc(t.id)}" aria-label="Statut : ${ST[t.status]||'À faire'}, toucher pour changer">${ST[t.status]||'À faire'}</button><span class="m"><b>${esc(t.title)}</b><small>${bits.map(esc).join(' · ')}</small></span></li>`}
 
 function vPl(){let h=`<section class="filters"><div class="seg">${[['semaine','Semaine'],['frise','Frise']].map(([k,v])=>`<button data-a="pm" data-k="${k}" class="${pmode===k?'on':''}">${v}</button>`).join('')}</div>${pmode==='semaine'?weekNav():''}</section>`;
  h+=pmode==='semaine'?weekView():gantt();$('#view').innerHTML=h;
  if(pmode==='frise'){const s=$('.gw'),x=$('.gw .now');if(s&&x)s.scrollLeft=Math.max(0,x.offsetLeft-260)}}
 const weekNav=()=>`<div class="wk"><button class="ghost" data-a="wk" data-n="-7" aria-label="Semaine précédente">‹</button><b>Semaine du ${fd(week,{day:'numeric',month:'long'})}</b><button class="ghost" data-a="wk" data-n="7" aria-label="Semaine suivante">›</button>${week!==monday(today())?'<button class="link" data-a="wk" data-n="0">Cette semaine</button>':''}</div>`;
 function weekView(){const days=[...Array(7)].map((_,i)=>addD(week,i));
- return `<section><ol class="week">${days.map(d=>{const pr=dispo.filter(x=>x.date===d&&(x.state==='oui'||x.state==='peut')),tk=active(d).sort(byT);return `<li class="${d===today()?'today':''}"><div class="dh"><b>${fd(d,{weekday:'long',day:'numeric'})}</b><button class="mini" data-a="newtask" data-d="${d}" aria-label="Ajouter une tâche le ${fd(d)}">+</button></div><p class="pres">${pr.length?pr.map(x=>`<span class="who ${x.state}">${esc(nm(x.person))}${x.state==='peut'?' ?':''}</span>`).join(''):'<span class="sub">Personne d’inscrit</span>'}</p>${meetsOn(d).map(m=>`<p class="mtd" data-a="gomeet" data-id="${esc(m.id)}"><b>Réunion ${esc((mWhen(m).split('T')[1]||'').replace(':','h'))}</b> · ${esc(m.title)}</p>`).join('')}${tk.length?`<ul class="dt">${tk.map(t=>`<li class="${t.status||'todo'}" data-a="task" data-id="${esc(t.id)}"><b>${esc(t.title)}</b><small>${esc(zname(t.zone))}${t.who?.length?' · '+esc(names(t.who)):''}</small></li>`).join('')}</ul>`:''}</li>`}).join('')}</ol><p class="sub">Les présences se remplissent dans l’onglet <a href="#presences">Présences</a>. Une tâche apparaît ici dès qu’elle a des dates.</p></section>`}
+ return `<section><ol class="week">${days.map(d=>{const pr=dispo.filter(x=>x.date===d&&(x.state==='oui'||x.state==='peut')),tk=active(d).sort(byT);return `<li class="${d===today()?'today':''}"><div class="dh"><b>${fd(d,{weekday:'long',day:'numeric'})}</b><button class="mini" data-a="newtask" data-d="${d}" aria-label="Ajouter une tâche le ${fd(d)}">+</button></div>${wx(d,tk)}<p class="pres">${pr.length?pr.map(x=>`<span class="who ${x.state}">${esc(nm(x.person))}${x.state==='peut'?' ?':''}</span>`).join(''):'<span class="sub">Personne d’inscrit</span>'}</p>${meetsOn(d).map(m=>`<p class="mtd" data-a="gomeet" data-id="${esc(m.id)}"><b>Réunion ${esc((mWhen(m).split('T')[1]||'').replace(':','h'))}</b> · ${esc(m.title)}</p>`).join('')}${tk.length?`<ul class="dt">${tk.map(t=>`<li class="${t.status||'todo'}" data-a="task" data-id="${esc(t.id)}"><b>${esc(t.title)}</b><small>${esc(zname(t.zone))}${t.who?.length?' · '+esc(names(t.who)):''}</small></li>`).join('')}</ul>`:''}</li>`}).join('')}</ol><p class="sub">Les présences se remplissent dans l’onglet <a href="#presences">Présences</a>. Une tâche apparaît ici dès qu’elle a des dates.</p></section>`}
 function gantt(){const dated=tasks.filter(t=>t.start),nod=tasks.filter(t=>!t.start&&t.status!=='done').sort(byT);
  const rest=nod.length?`<section><h2>Tâches sans dates</h2><ul class="tasks">${nod.map(t=>taskRow(t)).join('')}</ul></section>`:'';
  if(!dated.length)return '<section><p class="empty">Aucune tâche n’a encore de dates. Mets une date de début et de fin à tes tâches pour les voir sur la frise.</p></section>'+rest;
@@ -195,7 +205,7 @@ function gantt(){const dated=tasks.filter(t=>t.start),nod=tasks.filter(t=>!t.sta
  for(let d=pd(a);off(ds(d))<n;d=new Date(d.getFullYear(),d.getMonth()+1,1))months.push(ds(d));
  let h=`<section><div class="gw"><div class="gt" style="width:${L+n*W}px"><div class="gm">${months.map(m=>`<span style="left:${L+off(m)*W}px">${fd(m,{month:'short',year:'2-digit'})}</span>`).join('')}</div><i class="now" style="left:${L+off(today())*W}px"></i>`;
  for(const g of GROUPS)for(const z of ZONES.filter(z=>z.g===g)){const zl=dated.filter(t=>t.zone===z.id).sort((x,y)=>x.start.localeCompare(y.start));if(!zl.length)continue;
-  h+=`<div class="gz">${esc(z.name)}</div>`+zl.map(t=>`<div class="gr" data-a="task" data-id="${esc(t.id)}"><span class="gl">${esc(t.title)}</span><span class="gb ${t.status||'todo'}" style="left:${L+off(t.start)*W}px;width:${Math.max(W,(off(t.end||t.start)-off(t.start)+1)*W)}px"></span></div>`).join('')}
+  h+=`<div class="gz">${esc(z.name)}</div>`+zl.map(t=>`<div class="gr" data-a="task" data-id="${esc(t.id)}"><span class="gl">${esc(t.title)}</span><span class="gb ${t.status||'todo'}${t.status!=='done'&&blockers(t).length?' blk':''}" style="left:${L+off(t.start)*W}px;width:${Math.max(W,(off(t.end||t.start)-off(t.start)+1)*W)}px"></span></div>`).join('')}
  return h+'</div></div><p class="sub">Fais défiler sur le côté. Gris : à faire · orange : en cours · vert : fini. Le trait orange vertical, c’est aujourd’hui.</p></section>'+rest}
 
 function vJo(){const l=sortL(logs).filter(x=>(!jf.who||(x.who||[]).includes(jf.who))&&(!jf.zone||x.zone===jf.zone));
@@ -223,12 +233,12 @@ function meetDetail(m){const slots=(m.slots||[]).slice().sort((a,b)=>a.dt.locale
  <section><h2>${esc(m.title)}</h2><p class="sub">${MODES[m.mode]||''}${m.place?' · '+esc(m.place):''}${lk?` · <a href="${esc(m.link)}" target="_blank" rel="noopener">Rejoindre la visio</a>`:''}</p>${m.agenda?`<h3 class="g">Ordre du jour</h3><p class="tx" style="margin:0">${esc(m.agenda)}</p>`:''}</section>`;
  if(m.status!=='sondage'){const yes=ms.filter(p=>{const v=ansOf(m,p.id)?.votes?.[m.chosen];return v==='oui'||v==='peut'});
   h+=`<section class="sum"><div><p class="lab">Réunion programmée</p><p class="big" style="font-size:clamp(24px,6vw,34px)">${esc(fdt(w))}</p><button class="link" data-a="unpick" data-id="${esc(m.id)}">Revenir au sondage des dates</button></div><div class="mine"><p class="lab">Qui vient</p>${yes.length?`<ul class="mini-l">${yes.map(p=>{const a=ansOf(m,p.id);return `<li><span>${esc(p.name)}${a.votes[m.chosen]==='peut'?' (si besoin)':''}</span><small>${a.mode==='visio'?'en visio':'sur place'}</small></li>`}).join('')}</ul>`:'<p class="sub">Personne n’a encore dit être dispo à cette date.</p>'}</div></section>`;
-  h+=`<section><div class="sh"><h2>Compte rendu</h2><button class="${m.cr?'ghost':'pri'}" data-a="cr" data-id="${esc(m.id)}">${m.cr?'Modifier':'Rédiger le compte rendu'}</button></div>${m.cr?crView(m.cr):'<p class="empty">Pas encore de compte rendu.</p>'}</section>`}
+  h+=`<section><div class="sh"><h2>Compte rendu</h2><button class="${m.cr?'ghost':'pri'}" data-a="cr" data-id="${esc(m.id)}">${m.cr?'Modifier':'Rédiger le compte rendu'}</button></div>${m.cr?crView(m.cr,m):'<p class="empty">Pas encore de compte rendu.</p>'}</section>`}
  const modes=m.mode==='visio'?['visio']:m.mode==='presentiel'?['presentiel']:['presentiel','visio'],myMode=ansOf(m,me)?.mode||modes[0];
  h+=`<section><h2>${m.status==='sondage'?'Qui est dispo ?':'Réponses au sondage'}</h2>${mem(me)?`<div class="wk" style="margin-bottom:10px"><span class="sub" style="margin:0">Tu viendrais :</span><div class="seg">${modes.map(k=>`<button data-a="mmode" data-id="${esc(m.id)}" data-k="${k}" class="${myMode===k?'on':''}">${k==='visio'?'En visio':'Sur place'}</button>`).join('')}</div></div>`:'<p class="sub">Choisis ton prénom en haut pour répondre.</p>'}
  <div class="scroll"><table class="pr vt"><thead><tr><th></th>${slots.map(s=>`<th class="${s.id===m.chosen?'today':''}">${esc(fdt(s.dt))}</th>`).join('')}</tr></thead><tbody>${ms.map(p=>{const a=ansOf(m,p.id);return `<tr${p.id===me?' class="me"':''}><th>${esc(p.name)}${a?`<small class="sub"> · ${a.mode==='visio'?'visio':'sur place'}</small>`:''}</th>${slots.map(s=>{const v=a?.votes?.[s.id]||'';return `<td>${p.id===me?`<button class="cell ${v}" data-a="vote" data-id="${esc(m.id)}" data-s="${esc(s.id)}">${VS[v]||'Répondre'}</button>`:`<span class="cell ro ${v}">${VS[v]||'—'}</span>`}</td>`}).join('')}</tr>`}).join('')}</tbody><tfoot><tr><th>Dispos</th>${slots.map(s=>`<td><b class="num">${cnt(s)}</b>${m.status==='sondage'?`<br><button class="link" data-a="pick" data-id="${esc(m.id)}" data-s="${esc(s.id)}">Programmer</button>`:''}</td>`).join('')}</tr></tfoot></table></div><p class="sub">Touche tes cases : Dispo, puis Si besoin, puis Pas dispo.</p></section>`;
  $('#view').innerHTML=h}
-const crView=c=>`${c.present?.length?`<p class="sub">Présents : ${esc(names(c.present))}</p>`:''}${c.text?`<p class="tx">${esc(c.text)}</p>`:''}${c.decisions?`<h3 class="g">Décisions</h3><p class="tx" style="margin:0">${esc(c.decisions)}</p>`:''}${c.actions?`<h3 class="g">Actions à faire</h3><ul class="mini-l">${c.actions.split('\n').filter(x=>x.trim()).map(x=>`<li style="cursor:default">${esc(x)}</li>`).join('')}</ul>`:''}<p class="sub">Rédigé par ${esc(nm(c.by))}${c.at?' le '+new Date(c.at).toLocaleDateString('fr-FR'):''}</p>`;
+const crView=(c,m)=>`${c.present?.length?`<p class="sub">Présents : ${esc(names(c.present))}</p>`:''}${c.text?`<p class="tx">${esc(c.text)}</p>`:''}${c.decisions?`<h3 class="g">Décisions</h3><p class="tx" style="margin:0">${esc(c.decisions)}</p>`:''}${c.actions?`<h3 class="g">Actions à faire</h3><ul class="mini-l crl">${crLines(c).map((x,i)=>{const tid=c.made?.[x],tk=tid&&byId(tid);return `<li><span>${esc(x)}</span>${tk?`<span class="ok lnk" data-a="task" data-id="${esc(tid)}">✓ Tâche créée (${esc(ST[tk.status]||'À faire')})</span>`:`<button class="ghost" data-a="cr2task" data-id="${esc(m.id)}" data-i="${i}">→ Créer la tâche</button>`}</li>`}).join('')}</ul>`:''}<p class="sub">Rédigé par ${esc(nm(c.by))}${c.at?' le '+new Date(c.at).toLocaleDateString('fr-FR'):''}</p>`;
 async function saveAns(m,patch){const a=ansOf(m,me)||{votes:{},mode:m.mode==='visio'?'visio':'presentiel'};await db.collection('ch_meetans').doc(m.id+'_'+me).set({meet:m.id,person:me,votes:{...a.votes,...(patch.votes||{})},mode:patch.mode||a.mode})}
 const slotIn=s=>`<input type="datetime-local" name="slot" data-sid="${esc(s.id||'')}" value="${esc(s.dt||'')}" aria-label="Date proposée">`;
 function fMeet(m){m=m||{};const sl=m.slots?.length?m.slots:[{},{}];return `<h3>${m.id?'Modifier la réunion':'Proposer une réunion'}</h3>
@@ -246,12 +256,13 @@ const who=(sel)=>`<div class="chips">${mems().map(m=>`<label><input type="checkb
 const taskOpts=sel=>tasks.filter(t=>t.status!=='done'||t.id===sel).sort((x,y)=>(x.zone+x.title).localeCompare(y.zone+y.title)).map(t=>`<option value="${esc(t.id)}"${t.id===sel?' selected':''}>${esc(zname(t.zone))} · ${esc(t.title)}</option>`).join('');
 const phEdit=ps=>ps?.length?`<fieldset><legend>Photos déjà ajoutées</legend><div class="phs">${ps.map((x,i)=>`<span class="phx">${thumb(x)}${x.k?`<small>${esc(x.k)}</small>`:''}<label class="chk"><input type="checkbox" name="rmph" value="${i}">retirer</label></span>`).join('')}</div></fieldset>`:'';
 function fTask(t,pre){t=t||{};return `<h3>${t.id?'Modifier la tâche':'Nouvelle tâche'}</h3>
-<label>Tâche<input name="title" maxlength="100" value="${esc(t.title||'')}" placeholder="Poser l’isolant des combles"></label>
+<label>Tâche<input name="title" maxlength="100" value="${esc(t.title||pre.title||'')}" placeholder="Poser l’isolant des combles"></label>
 <div class="two"><label>Zone<select name="zone">${zoneOpts(t.zone||pre.zone||'a-tom')}</select></label><label>Poste<select name="poste">${POSTES.map(p=>`<option${p===t.poste?' selected':''}>${esc(p)}</option>`).join('')}</select></label></div>
 <label>Statut<select name="status">${Object.entries(ST).map(([k,v])=>`<option value="${k}"${k===(t.status||'todo')?' selected':''}>${v}</option>`).join('')}</select></label>
-<fieldset><legend>Qui s’en occupe ?</legend>${who(t.who||[])}</fieldset>
+<fieldset><legend>Qui s’en occupe ?</legend>${who(t.who||pre.who||[])}</fieldset>
+${(()=>{const sel=t.after||[],o=tasks.filter(x=>x.id!==t.id&&(x.status!=='done'||sel.includes(x.id)));return o.length?`<details${sel.length?' open':''}><summary>Attend d’autres tâches${sel.length?' ('+sel.length+')':''}</summary><p class="sub" style="margin:0">Coche les tâches qui doivent être finies avant de commencer celle-ci.</p><div class="deps">${ZONES.map(z=>{const l=o.filter(x=>x.zone===z.id);return l.length?`<div><b>${esc(z.name)}</b><div class="chips">${l.map(x=>`<label><input type="checkbox" name="after" value="${esc(x.id)}"${sel.includes(x.id)?' checked':''}>${esc(x.title)}</label>`).join('')}</div></div>`:''}).join('')}</div></details>`:''})()}
 <div class="two"><label>Début<input name="start" type="date" value="${esc(t.start||pre.d||'')}"></label><label>Fin<input name="end" type="date" value="${esc(t.end||pre.d||'')}"></label></div>
-<label>Notes<textarea name="notes" rows="3">${esc(t.notes||'')}</textarea></label>${phEdit(t.photos)}
+<label>Notes<textarea name="notes" rows="3">${esc(t.notes||pre.notes||'')}</textarea></label>${cmpHtml(t)}${phEdit(t.photos)}
 <div class="two"><label>Photos avant<input name="pAvant" type="file" accept="image/*" multiple></label><label>Photos après<input name="pApres" type="file" accept="image/*" multiple></label></div>
 ${t.id?`<p style="margin:0"><button type="button" class="link" data-a="newmat" data-task="${esc(t.id)}">+ Matériel à acheter pour cette tâche</button> <button type="button" class="link" data-a="newlog" data-task="${esc(t.id)}">+ Noter un travail fait</button></p>`:''}`}
 function fLog(x,pre){x=x||{};const t=tasks.find(t=>t.id===pre.task);return `<h3>${x.id?'Modifier':'Noter ce qui a été fait'}</h3>
@@ -265,14 +276,14 @@ function fMat(m,pre){m=m||{};return `<h3>${m.id?'Modifier l’article':'Matérie
 <label>Pour quelle tâche ?<select name="task"><option value="">— Aucune —</option>${taskOpts(m.task||pre.task)}</select></label>
 <div class="two"><label>Qui l’achète ?<select name="buyer"><option value="">—</option>${mems().map(x=>`<option value="${esc(x.id)}"${x.id===m.buyer?' selected':''}>${esc(x.name)}</option>`).join('')}</select></label><label>Pour quand ?<input name="due" type="date" value="${esc(m.due||'')}"></label></div>
 <label>Notes<input name="notes" value="${esc(m.notes||'')}" placeholder="Magasin, référence…"></label>`}
-function openForm(kind,obj,pre={}){cur={kind,obj};$('#fb').innerHTML=({task:fTask,log:fLog,mat:fMat,meet:fMeet,cr:fCR})[kind](obj,pre);$('#fDel').hidden=!obj||kind==='cr';$('#fErr').textContent='';if(!$('#dlg').open)$('#dlg').showModal();hydrate()}
+function openForm(kind,obj,pre={}){cur={kind,obj,pre};$('#fb').innerHTML=({task:fTask,log:fLog,mat:fMat,meet:fMeet,cr:fCR})[kind](obj,pre);$('#fDel').hidden=!obj||kind==='cr';$('#fErr').textContent='';if(!$('#dlg').open)$('#dlg').showModal();hydrate()}
 $('#fCan').onclick=()=>$('#dlg').close();
 $('#f').addEventListener('submit',async ev=>{ev.preventDefault();const F=ev.target.elements,{kind,obj}=cur,er=$('#fErr'),ok=$('#fOk');
  const chk=n=>[...ev.target.querySelectorAll(`input[name="${n}"]:checked`)].map(i=>i.value),rm=chk('rmph'),keep=()=>(obj?.photos||[]).filter((_,i)=>!rm.includes(String(i)));
  try{ok.disabled=true;er.textContent='';let d,col;
   if(kind==='task'){if(!F.title.value.trim())throw{message:'Donne un nom à la tâche.'};let s=F.start.value,e=F.end.value;if(!s&&e)s=e;if(s&&e&&e<s)throw{message:'La fin est avant le début.'};
    const ph=keep();ok.textContent='Envoi…';for(const f of F.pAvant.files)ph.push({p:await up(f),k:'avant'});for(const f of F.pApres.files)ph.push({p:await up(f),k:'après'});
-   d={title:F.title.value.trim(),zone:F.zone.value,poste:F.poste.value,status:F.status.value,who:chk('who'),start:s,end:e||s,notes:F.notes.value.trim(),photos:ph};col='ch_tasks'}
+   d={title:F.title.value.trim(),zone:F.zone.value,poste:F.poste.value,status:F.status.value,who:chk('who'),after:chk('after').filter(x=>x!==obj?.id),start:s,end:e||s,notes:F.notes.value.trim(),photos:ph};col='ch_tasks'}
   else if(kind==='log'){if(!F.text.value.trim())throw{message:'Écris ce qui a été fait.'};const w=chk('who');if(!w.length)throw{message:'Coche au moins une personne.'};
    const ph=keep();ok.textContent='Envoi…';for(const f of F.ph.files)ph.push(await up(f));
    const tk=tasks.find(t=>t.id===F.task.value);d={date:F.date.value||today(),who:w,zone:tk?.zone||F.zone.value,task:F.task.value,text:F.text.value.trim(),photos:ph};col='ch_log';
@@ -283,13 +294,15 @@ $('#f').addEventListener('submit',async ev=>{ev.preventDefault();const F=ev.targ
   else{if(!F.name.value.trim())throw{message:'Indique l’article.'};const t=tasks.find(t=>t.id===F.task.value);
    d={name:F.name.value.trim(),qty:F.qty.value.trim(),task:F.task.value,zone:t?.zone||obj?.zone||'',buyer:F.buyer.value,due:F.due.value,notes:F.notes.value.trim(),done:!!obj?.done,doneAt:obj?.doneAt||null};col='ch_mat'}
   d.createdAt=obj?.createdAt||Date.now();d.by=obj?.by||me||'';
-  await (obj?db.collection(col).doc(obj.id):db.collection(col).doc()).set(d);$('#dlg').close();toast('Enregistré')}
+  const ref=obj?db.collection(col).doc(obj.id):db.collection(col).doc();await ref.set(d);
+  if(kind==='task'&&!obj&&cur.pre?.meet){const m=meets.find(x=>x.id===cur.pre.meet);if(m?.cr)await db.collection('ch_meet').doc(m.id).set({...strip(m),cr:{...m.cr,made:{...(m.cr.made||{}),[cur.pre.line]:ref.id}}})}$('#dlg').close();toast('Enregistré')}
  catch(e){er.textContent=msg(e)}finally{ok.disabled=false;ok.textContent='Enregistrer'}});
 $('#fDel').onclick=async()=>{const {kind,obj}=cur;$('#dlg').close();if(await ask('Supprimer ?','<p>Cette suppression est définitive.</p>','Supprimer')){try{await db.collection({task:'ch_tasks',log:'ch_log',mat:'ch_mat',meet:'ch_meet'}[kind]).doc(obj.id).delete();if(kind==='meet')mopen='';toast('Supprimé');render()}catch(x){toast(msg(x))}}};
 function ask(title,html,okLabel){return new Promise(res=>{$('#cfT').textContent=title;$('#cfX').innerHTML=html;$('#cfOk').textContent=okLabel;const d=$('#cf');
  const done=v=>{d.onclose=null;d.close();res(v)};$('#cfOk').onclick=()=>done(true);$('#cfNo').onclick=()=>done(false);d.onclose=()=>res(false);d.showModal()})}
 
 document.addEventListener('click',async ev=>{if(ev.target.closest('a'))return;const el=ev.target.closest('[data-a]');if(!el||!db)return;const a=el.dataset.a,id=el.dataset.id;
+ if(W2.has(a)){try{await w2Click(a,el)}catch(x){toast(msg(x))}return}
  if(a==='task')return openForm('task',tasks.find(t=>t.id===id));
  if(a==='log')return openForm('log',logs.find(x=>x.id===id));
  if(a==='mat')return openForm('mat',mats.find(x=>x.id===id));
@@ -310,21 +323,108 @@ document.addEventListener('click',async ev=>{if(ev.target.closest('a'))return;co
  if(a==='fst'){tf.st=el.dataset.k;return render()}
  if(a==='pm'){pmode=el.dataset.k;return render()}
  if(a==='wk'){const n=+el.dataset.n;week=n?addD(week,n):monday(today());return render()}
- if(a==='cyc'){const t=tasks.find(t=>t.id===id),nx={todo:'doing',doing:'done',done:'todo'}[t.status||'todo'];try{await db.collection('ch_tasks').doc(id).set({...strip(t),status:nx});toast(ST[nx])}catch(x){toast(msg(x))}return}
+ if(a==='cyc'){const t=tasks.find(t=>t.id===id),nx={todo:'doing',doing:'done',done:'todo'}[t.status||'todo'],bl=blockers(t);if(nx!=='todo'&&bl.length&&!await ask('Tâche en attente',`<p>« ${esc(t.title)} » attend que soi${bl.length>1?'ent finies':'t finie'} : ${esc(bl.map(x=>'« '+x.title+' »').join(', '))}.</p><p>Changer son statut quand même ?</p>`,'Oui, continuer'))return;try{await db.collection('ch_tasks').doc(id).set({...strip(t),status:nx});toast(ST[nx])}catch(x){toast(msg(x))}return}
  if(a==='mck'){const m=mats.find(x=>x.id===id);try{await db.collection('ch_mat').doc(id).set({...strip(m),done:!m.done,doneAt:m.done?null:Date.now()})}catch(x){toast(msg(x))}return}
  if(a==='dsp'){const p=el.dataset.p,d=el.dataset.d,k=p+'_'+d,x=dispo.find(x=>x.id===k),nx={'':'oui',oui:'peut',peut:'non',non:''}[x?.state||''];try{if(nx)await db.collection('ch_dispo').doc(k).set({person:p,date:d,state:nx,by:me||''});else await db.collection('ch_dispo').doc(k).delete()}catch(x){toast(msg(x))}return}
  if(a==='logout'){await sb.auth.signOut();location.reload()}});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('[tabindex][data-a]'))e.target.click()});
 $('#view').addEventListener('change',e=>{const i=e.target.id,v=e.target.value;if(i==='fz')tf.zone=v;else if(i==='fp')tf.poste=v;else if(i==='fm')tf.mine=e.target.checked;else if(i==='jw')jf.who=v;else if(i==='jz')jf.zone=v;else return;render()});
-$('#fab').onclick=()=>openForm(view==='journal'||view==='avancement'?'log':view==='materiel'?'mat':view==='reunions'?'meet':'task',null,{zone:tf.zone});
+$('#fab').onclick=()=>view==='weekends'?weForm(null).catch(x=>toast(msg(x))):openForm(view==='journal'||view==='avancement'?'log':view==='materiel'?'mat':view==='reunions'?'meet':'task',null,{zone:tf.zone});
 function fillMe(){const s=$('#me');$('#meWrap').hidden=!cfg;if(!cfg)return;s.innerHTML='<option value="">—</option>'+mems().map(m=>`<option value="${esc(m.id)}"${m.id===me?' selected':''}>${esc(m.name)}</option>`).join('')}
 $('#me').addEventListener('change',e=>{me=e.target.value;try{localStorage.setItem('hameau-me',me)}catch(_){}render()});
-function route(){const h=location.hash.slice(1);view=['avancement','taches','planning','journal','presences','reunions','materiel'].includes(h)?h:'avancement';render()}
+// ===== Vague 2 : week-ends, dépendances, avant/après, météo, compte rendu -> tâches =====
+let wes=[],wregs=[],weOpen='',meteo=null;
+const nid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const byId=id=>tasks.find(t=>t.id===id);
+const blockers=t=>(t.after||[]).map(byId).filter(x=>x&&x.status!=='done');
+const WX={0:['☀️','Grand soleil'],1:['🌤️','Plutôt beau'],2:['⛅','Éclaircies'],3:['☁️','Couvert'],45:['🌫️','Brouillard'],48:['🌫️','Brouillard givrant'],51:['🌦️','Bruine'],53:['🌦️','Bruine'],55:['🌦️','Bruine'],56:['🌧️','Bruine verglaçante'],57:['🌧️','Bruine verglaçante'],61:['🌧️','Pluie faible'],63:['🌧️','Pluie'],65:['🌧️','Forte pluie'],66:['🌧️','Pluie verglaçante'],67:['🌧️','Pluie verglaçante'],71:['🌨️','Neige faible'],73:['🌨️','Neige'],75:['❄️','Forte neige'],77:['🌨️','Grésil'],80:['🌦️','Averses'],81:['🌧️','Averses'],82:['⛈️','Fortes averses'],85:['🌨️','Averses de neige'],86:['🌨️','Averses de neige'],95:['⛈️','Orage'],96:['⛈️','Orage et grêle'],99:['⛈️','Orage et grêle']};
+const OUT=['Toiture','Façade','Échafaudage'];
+async function loadMeteo(force){if(!force&&meteo&&Date.now()-meteo.t<3*36e5)return;
+ try{const r=await fetch('https://api.open-meteo.com/v1/forecast?latitude=44.14&longitude=3.70&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,wind_speed_10m_max&timezone=Europe%2FParis&forecast_days=16');if(!r.ok)return;const j=await r.json(),D=j.daily,days={};
+  D.time.forEach((d,i)=>days[d]={code:D.weather_code[i],tx:Math.round(D.temperature_2m_max[i]),tn:Math.round(D.temperature_2m_min[i]),rain:D.precipitation_sum[i]||0,prob:D.precipitation_probability_max[i]??0,wind:Math.round(D.wind_speed_10m_max[i]||0)});
+  meteo={t:Date.now(),days};if(['planning','avancement','weekends'].includes(view)&&!$('#dlg').open)render()}catch(_){}}
+const wbad=w=>w&&(w.rain>=5||w.wind>=50||w.prob>=70||w.code>=95);
+function wx(d,tk,big){const w=meteo?.days?.[d];if(!w)return big?'<span class="wx sub">Prévisions disponibles 16 jours à l’avance</span>':'';const [ic,lb]=WX[w.code]||['🌡️',''];
+ const ex=(tk||[]).filter(t=>OUT.includes(t.poste)&&t.status!=='done');
+ return `<span class="wx${wbad(w)?' bad':''}" title="${esc(lb)} · pluie ${w.rain} mm (${w.prob} %) · vent ${w.wind} km/h"><span aria-hidden="true">${ic}</span> ${w.tx}°/${w.tn}°${w.rain>=1?` · ${String(w.rain).replace('.',',')} mm`:''}${w.wind>=40?` · 💨 ${w.wind} km/h`:''}${big?` · ${esc(lb)}`:''}</span>${wbad(w)&&ex.length?`<span class="wxw">⚠ ${esc(ex.map(t=>t.poste).filter((v,i,a)=>a.indexOf(v)===i).join(', '))} prévu${ex.length>1?'s':''} : météo à surveiller</span>`:''}`}
+
+// --- Avant / après
+const avap=t=>{const ph=t.photos||[],a=ph.find(x=>x.k==='avant'),b=[...ph].reverse().find(x=>x.k==='après');return a&&b?[a.p,b.p]:null};
+const cmpHtml=t=>{const x=avap(t);return x?`<div class="cmp" style="--p:50%"><img data-ph="${esc(x[0])}" alt="Avant : ${esc(t.title)}"><div class="top"><img data-ph="${esc(x[1])}" alt="Après : ${esc(t.title)}"></div><span class="bar" aria-hidden="true"></span><span class="lb l">Avant</span><span class="lb r">Après</span><input type="range" min="0" max="100" value="50" aria-label="Glisser pour comparer avant et après"></div>`:''};
+function vPh(){const ok=tasks.filter(avap);
+ let h=`<section><h2>Avant / après</h2><p class="sub">Fais glisser sur la photo pour comparer. Une tâche apparaît ici dès qu’elle a au moins une photo « avant » et une photo « après ».</p>${ok.length?`<div class="cmps">${ok.map(t=>`<figure>${cmpHtml(t)}<figcaption><b data-a="task" data-id="${esc(t.id)}" class="lnk">${esc(t.title)}</b> · ${esc(zname(t.zone))}</figcaption></figure>`).join('')}</div>`:'<p class="empty">Pas encore de paire avant/après. Ajoute des photos « avant » et « après » dans une tâche.</p>'}</section>`;
+ const all=[];for(const t of tasks)for(const p of t.photos||[])all.push({p:p.p||p,k:p.k||'',z:t.zone,l:t.title,d:t.end||t.start||''});
+ for(const x of logs)for(const p of x.photos||[])all.push({p:p.p||p,k:'',z:x.zone,l:x.text.slice(0,60),d:x.date||''});
+ all.sort((a,b)=>(b.d||'').localeCompare(a.d||''));
+ h+=`<section><h2>Toutes les photos (${all.length})</h2>${all.length?GROUPS.map(g=>ZONES.filter(z=>z.g===g).map(z=>{const l=all.filter(x=>x.z===z.id);return l.length?`<h3 class="g">${esc(z.name)} (${l.length})</h3><div class="phs">${l.slice(0,40).map(x=>`<span class="phx">${thumb(x.p)}<small>${esc(x.k?x.k+' · ':'')}${esc(x.l)}</small></span>`).join('')}</div>`:''}).join('')).join(''):'<p class="empty">Aucune photo pour l’instant.</p>'}</section>`;
+ $('#view').innerHTML=h}
+
+// --- Week-ends chantier
+const weDays=w=>{const o=[];for(let d=w.start;d<=(w.end||w.start)&&o.length<10;d=addD(d,1))o.push(d);return o};
+const regOf=(w,p)=>wregs.find(r=>r.id===w.id+'_'+p)?.state||'';
+const RG={oui:'Je viens',peut:'Peut-être',non:'Je ne viens pas'};
+function vWe(){if(weOpen){const w=wes.find(x=>x.id===weOpen);if(w)return weDetail(w);weOpen=''}
+ const up=wes.filter(w=>(w.end||w.start)>=today()).sort((a,b)=>a.start.localeCompare(b.start)),past=wes.filter(w=>(w.end||w.start)<today()).sort((a,b)=>b.start.localeCompare(a.start));
+ const card=w=>{const n=mems().filter(p=>regOf(w,p.id)==='oui').length,tk=(w.tasks||[]).map(byId).filter(Boolean),dn=tk.filter(t=>t.status==='done').length,me2=regOf(w,me);
+  return `<li data-a="weopen" data-id="${esc(w.id)}" tabindex="0"><span class="m"><b>${esc(w.title)}</b><small>${esc(fd(w.start,{weekday:'short',day:'numeric',month:'long'}))}${w.end&&w.end!==w.start?' → '+esc(fd(w.end,{weekday:'short',day:'numeric',month:'long'})):''} · ${n} inscrit${n>1?'s':''} · ${tk.length} tâche${tk.length>1?'s':''}${tk.length?` (${dn} finie${dn>1?'s':''})`:''}</small></span><span class="pill ${me2==='oui'?'done':me2==='peut'?'doing':'todo'}">${me2?RG[me2]:'Pas répondu'}</span></li>`};
+ let h=`<section><div class="sh"><h2>Week-ends chantier</h2><button class="pri" data-a="wenew">+ Proposer un week-end</button></div><p class="sub">On propose des dates, chacun s’inscrit, et l’appli prépare la liste des tâches, du matériel et la météo.</p></section>`;
+ h+=`<section><h2>À venir</h2>${up.length?`<ul class="tasks wel">${up.map(card).join('')}</ul>`:'<p class="empty">Aucun week-end prévu.</p>'}</section>`;
+ if(past.length)h+=`<section><h2>Passés</h2><ul class="tasks wel">${past.map(card).join('')}</ul></section>`;
+ $('#view').innerHTML=h}
+function weDetail(w){const ds_=weDays(w),tk=(w.tasks||[]).map(byId).filter(Boolean).sort(byT),ids=new Set(tk.map(t=>t.id)),mt=mats.filter(m=>ids.has(m.task)&&!m.done),dn=tk.filter(t=>t.status==='done').length,mine=regOf(w,me);
+ const grp=k=>mems().filter(p=>regOf(w,p.id)===k);
+ let h=`<section class="filters"><button class="ghost" data-a="weback">‹ Tous les week-ends</button><button class="ghost" data-a="weedit" data-id="${esc(w.id)}">Modifier</button></section>
+ <section><h2>${esc(w.title)}</h2><p class="sub">${esc(fdt(w.start))}${w.end&&w.end!==w.start?' → '+esc(fdt(w.end)):''}${w.by?' · proposé par '+esc(nm(w.by)):''}</p>${w.goal?`<p class="tx">${esc(w.goal)}</p>`:''}
+ ${mem(me)?`<div class="seg" style="margin-top:10px">${Object.entries(RG).map(([k,v])=>`<button data-a="wereg" data-id="${esc(w.id)}" data-k="${k}" class="${mine===k?'on':''}">${v}</button>`).join('')}</div>`:'<p class="sub">Choisis ton prénom en haut pour t’inscrire.</p>'}</section>
+ <section class="sum"><div><p class="lab">Qui vient</p><p class="big num">${grp('oui').length}</p><p class="sub">${grp('oui').length?esc(names(grp('oui').map(p=>p.id))):'Personne pour l’instant'}${grp('peut').length?` · peut-être : ${esc(names(grp('peut').map(p=>p.id)))}`:''}${grp('non').length?` · absents : ${esc(names(grp('non').map(p=>p.id)))}`:''}</p></div>
+ <div class="mine"><p class="lab">Météo</p><ul class="mini-l">${ds_.map(d=>`<li style="cursor:default"><span>${esc(fd(d))}</span><small>${wx(d,tk,true)}</small></li>`).join('')}</ul></div></section>
+ <section><div class="sh"><h2>Tâches prévues (${dn}/${tk.length} finies)</h2><button class="ghost" data-a="wetasks" data-id="${esc(w.id)}">Choisir les tâches</button></div>${tk.length?`<ul class="tasks">${tk.map(t=>taskRow(t,true)).join('')}</ul>`:'<p class="empty">Aucune tâche choisie. Ajoute celles à faire pendant ce week-end.</p>'}</section>
+ <section><div class="sh"><h2>Matériel à prévoir (${mt.length})</h2>${tk.length?`<button class="ghost" data-a="newmat" data-task="${esc(tk.find(t=>t.status!=='done')?.id||tk[0].id)}">+ Matériel</button>`:''}</div>${mt.length?`<ul class="mat">${mt.map(matRow).join('')}</ul>`:'<p class="empty">Rien à acheter pour les tâches de ce week-end.</p>'}</section>`;
+ $('#view').innerHTML=h}
+async function formAsk(title,html,ok){if(!await ask(title,html,ok))return null;const o={};$$('#cfX [name]').forEach(el=>{if(el.type==='checkbox'){(o[el.name]??=[]);if(el.checked)o[el.name].push(el.value)}else o[el.name]=el.value});return o}
+async function weForm(w){const n=!w;w=w||{};let s=today();while(pd(s).getDay()!==6)s=addD(s,1);
+ const f=await formAsk(n?'Proposer un week-end chantier':'Modifier le week-end',`<label>Nom<input name="title" maxlength="80" value="${esc(w.title||'')}" placeholder="Week-end isolation"></label><div class="two"><label>Du<input name="start" type="date" value="${esc(w.start||s)}"></label><label>Au<input name="end" type="date" value="${esc(w.end||addD(s,1))}"></label></div><label>Objectif<textarea name="goal" rows="3" placeholder="Finir l’isolation des combles de Tom">${esc(w.goal||'')}</textarea></label>${n?'':'<label class="chk"><input type="checkbox" name="rm" value="1">Supprimer ce week-end</label>'}`,n?'Proposer':'Enregistrer');
+ if(!f)return;if(f.rm?.length){if(await ask('Supprimer le week-end ?',`<p>« ${esc(w.title)} » et les inscriptions seront effacés. Les tâches restent.</p>`,'Supprimer')){for(const r of wregs.filter(r=>r.we===w.id))await db.collection('ch_wereg').doc(r.id).delete();await db.collection('ch_we').doc(w.id).delete();weOpen=''}return}
+ if(!f.title.trim()||!f.start){toast('Il faut un nom et une date');return}if(f.end&&f.end<f.start){toast('La fin est avant le début');return}if(weDays({start:f.start,end:f.end}).length>=10){toast('10 jours maximum');return}
+ const id=w.id||nid();await db.collection('ch_we').doc(id).set({...strip(w),title:f.title.trim(),start:f.start,end:f.end||f.start,goal:f.goal.trim(),tasks:w.tasks||[],by:w.by||me||'',createdAt:w.createdAt||Date.now()});weOpen=id;toast(n?'Week-end proposé':'Enregistré');if(view!=='weekends')location.hash='weekends';else render()}
+async function weTasks(w){const sel=new Set(w.tasks||[]),open=tasks.filter(t=>t.status!=='done'||sel.has(t.id));
+ const f=await formAsk('Tâches du week-end',open.length?GROUPS.map(g=>ZONES.filter(z=>z.g===g).map(z=>{const l=open.filter(t=>t.zone===z.id).sort(byT);return l.length?`<fieldset><legend>${esc(z.name)}</legend><div class="chips">${l.map(t=>`<label><input type="checkbox" name="t" value="${esc(t.id)}"${sel.has(t.id)?' checked':''}>${esc(t.title)}</label>`).join('')}</div></fieldset>`:''}).join('')).join(''):'<p>Aucune tâche à faire. Crée d’abord des tâches dans l’onglet Tâches.</p>','Enregistrer');
+ if(!f)return;await db.collection('ch_we').doc(w.id).set({...strip(w),tasks:f.t||[]});toast('Tâches enregistrées')}
+
+// --- Compte rendu -> tâches
+const crLines=c=>(c.actions||'').split('\n').map(x=>x.trim()).filter(Boolean);
+function guessTask(line){let who=[],title=line;const m=line.match(/^([^:]{2,60})\s*:\s*(.+)$/);
+ if(m){const ns=m[1].split(/,|\bet\b|&|\+/i).map(s=>s.trim().toLowerCase()).filter(Boolean),ids=ns.map(x=>mems().find(p=>p.name.toLowerCase()===x)?.id).filter(Boolean);if(ids.length===ns.length){who=ids;title=m[2]}}
+ const L=line.toLowerCase(),Z=[[/toit|tuile|couvreur|goutti/,'b-toit'],[/fa[cç]ade|enduit ext/,'b-facade'],[/r[ée]seau|assainiss|compteur|fosse/,'b-reseaux'],[/jardin|terrain/,'c-jardin'],[/salle commune/,'c-salle']];
+ let zone=Z.find(([r])=>r.test(L))?.[1]||'';if(!zone)for(const z of ZONES.filter(z=>z.g==='Appartements'))if(L.includes(z.name.replace('Appart ','').toLowerCase().split(' ')[0]+'')&&/chez|appart/.test(L)){zone=z.id;break}
+ return {title:title.charAt(0).toUpperCase()+title.slice(1),who,zone:zone||'c-salle'}}
+
+async function w2Click(a,el){const id=el.dataset.id;
+ if(a==='wenew')return weForm(null);
+ if(a==='weopen'){weOpen=id;return render()}
+ if(a==='weback'){weOpen='';return render()}
+ const w=wes.find(x=>x.id===id);
+ if(a==='weedit')return weForm(w);
+ if(a==='wetasks')return weTasks(w);
+ if(a==='wereg'){if(!mem(me))return toast('Choisis ton prénom en haut');const k=el.dataset.k;await db.collection('ch_wereg').doc(w.id+'_'+me).set({we:w.id,person:me,state:k,at:Date.now()});
+  for(const d of weDays(w))await db.collection('ch_dispo').doc(me+'_'+d).set({person:me,date:d,state:k,by:me});toast(RG[k]);return}
+ if(a==='cr2task'){const m=meets.find(x=>x.id===id),line=crLines(m.cr)[+el.dataset.i];if(!line)return;const g=guessTask(line);
+  return openForm('task',null,{title:g.title,who:g.who,zone:g.zone,notes:`Décidé à la réunion « ${m.title} »${mWhen(m)?' du '+fd(mWhen(m).slice(0,10),{day:'numeric',month:'long'}):''}.`,meet:m.id,line})}}
+const W2=new Set(['wenew','weopen','weback','weedit','wetasks','wereg','cr2task']);
+
+function depsCross(p,n,nid_){if(!n||!p||n.status!=='done'||p.status==='done')return;
+ for(const t of tasks.filter(x=>(x.after||[]).includes(nid_)&&x.status!=='done'&&!blockers(x).length))window.HameauNews?.log({group:'Tâches',text:`« ${t.title} » (${zname(t.zone)}) peut commencer : « ${n.title} » est finie${t.who?.length?' · '+names(t.who):''}`,url:'/chantier-hameau/#taches',to:t.who?.length?t.who:undefined})}
+function descr2(c,p,n){const who=mem(me)?nm(me):'Quelqu’un',U='/chantier-hameau/#';
+ if(c==='ch_we'&&n&&!p)return {group:'Week-ends',text:`${who} propose un week-end chantier « ${n.title} » : ${fd(n.start,{weekday:'long',day:'numeric',month:'long'})}${n.end&&n.end!==n.start?' → '+fd(n.end,{weekday:'long',day:'numeric',month:'long'}):''}. Inscris-toi !`,url:U+'weekends'};
+ if(c==='ch_wereg'&&n&&(!p||p.state!==n.state)&&n.state==='oui'){const w=wes.find(x=>x.id===n.we);return w?{group:'Week-ends',text:`${nm(n.person)} vient au week-end « ${w.title} »`,url:U+'weekends'}:null}
+ return null}
+
+function route(){const h=location.hash.slice(1);view=['avancement','taches','planning','journal','presences','reunions','materiel','weekends','photos'].includes(h)?h:'avancement';render()}
 addEventListener('hashchange',route);route();
 
 const CFG=window.HAMEAU||{};
 sb=window.supabase&&/^https:/.test(CFG.url||'')?window.supabase.createClient(CFG.url,CFG.key):null;
-const act=(c,p,n)=>{try{const e=descr(c,p,n);if(e&&e.text)window.HameauNews?.log(e)}catch(x){console.error(x)}};
+const act=(c,p,n,id)=>{try{const e=descr(c,p,n)||descr2(c,p,n);if(e&&e.text)window.HameauNews?.log(e);if(c==='ch_tasks')depsCross(p,n,id)}catch(x){console.error(x)}};
 function descr(c,p,n){const who=mem(me)?nm(me):'Quelqu’un',U='/chantier-hameau/#';
  if(c==='ch_tasks'){const t=n||p;if(!t)return null;const z=zname(t.zone);
   if(!n)return {group:'Tâches',text:`${who} a supprimé la tâche « ${t.title} » (${z})`,url:U+'taches'};
@@ -347,7 +447,7 @@ function makeDb(){const L=[],cache={},loading={};
  sb.channel('kv-chantier').on('postgres_changes',{event:'*',schema:'public',table:'kv'},p=>{const r=p.eventType==='DELETE'?p.old:p.new;const c=r?.coll;if(!c||!cache[c])return reload();if(p.eventType==='DELETE')cache[c].delete(r.id);else cache[c].set(r.id,r.data);emit(c)}).subscribe();
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)reload()});setInterval(()=>{if(!document.hidden)reload()},60000);
  const ref=(c,id)=>({id,
-  async set(d){const prev=cache[c]?.get(id);const {error}=await sb.from('kv').upsert({coll:c,id,data:d,updated_at:new Date().toISOString()});if(error)throw error;(cache[c]??=new Map()).set(id,d);emit(c);act(c,prev,d)},
+  async set(d){const prev=cache[c]?.get(id);const {error}=await sb.from('kv').upsert({coll:c,id,data:d,updated_at:new Date().toISOString()});if(error)throw error;(cache[c]??=new Map()).set(id,d);emit(c);act(c,prev,d,id)},
   async delete(){const prev=cache[c]?.get(id);const {error}=await sb.from('kv').delete().eq('coll',c).eq('id',id);if(error)throw error;cache[c]?.delete(id);emit(c);act(c,prev,null)},
   onSnapshot(cb,err){L.push({c,id,cb});if(cache[c])cb(snapDoc(c,id));else load(c).catch(e=>err&&err(e))}});
  return {doc:p=>{const [c,i]=p.split('/');return ref(c,i)},collection:c=>({doc:i=>ref(c,i||crypto.randomUUID()),onSnapshot(cb,err){L.push({c,id:null,cb});if(cache[c])cb(snapCol(c));else load(c).catch(e=>err&&err(e))}})}}
@@ -373,6 +473,8 @@ async function start(session){if(started)return;started=true;
   if(!mem(me)){const m=mems().find(x=>(x.email||'').toLowerCase()===email);if(m){me=m.id;try{localStorage.setItem('hameau-me',me)}catch(_){}}}
   fillMe();render();window.HameauNews?.init({sb,app:'chantier',getMe:()=>me,mount:'#newsMount'})},e=>{loaded=true;clearTimeout(timer);status('Impossible de charger : '+msg(e));render()});
  const sub=(c,set)=>db.collection(c).onSnapshot(s=>{set(s.docs.map(d=>({id:d.id,...d.data()})));render()},e=>status('Impossible de charger : '+msg(e)));
+ sub('ch_we',v=>wes=v);sub('ch_wereg',v=>wregs=v);loadMeteo();setInterval(()=>{if(!document.hidden)loadMeteo()},36e5);
+ document.addEventListener('input',e=>{const c=e.target.closest?.('.cmp');if(c&&e.target.type==='range')c.style.setProperty('--p',e.target.value+'%')});
  sub('ch_tasks',v=>tasks=v);sub('ch_log',v=>logs=v);sub('ch_dispo',v=>dispo=v);sub('ch_mat',v=>mats=v);sub('ch_meet',v=>meets=v);sub('ch_meetans',v=>mans=v)}
 
 if(!sb){loaded=true;$('#view').innerHTML='<section><h2>Site pas encore branché</h2><p>Renseigne l’adresse et la clé Supabase dans <code>config.js</code>.</p></section>'}
