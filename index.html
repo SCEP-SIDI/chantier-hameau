@@ -70,7 +70,7 @@ ul{list-style:none;margin:0;padding:0}
 .log .le{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;padding:10px 4px;border-top:1px solid var(--line);cursor:pointer;border-radius:8px}
 .tx{display:block;margin-top:2px;white-space:pre-wrap}
 .phs{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.ph img{width:76px;height:76px;object-fit:cover;border-radius:8px;background:var(--soft);display:block}
-.phx{display:grid;gap:2px;font-size:12px}
+.phx{display:grid;gap:2px;font-size:12px}.ba .bab{display:flex;gap:4px}.ba .bab label{display:flex;align-items:center;gap:3px;font-size:12px;font-weight:600;background:var(--soft);border-radius:999px;padding:3px 8px 3px 4px;min-height:30px}.ba .bab input{width:16px;min-height:16px;margin:0}
 .pr{border-collapse:collapse;width:100%}.pr th,.pr td{padding:4px;text-align:center;border-top:1px solid var(--line)}.pr thead th{font-size:13px;color:var(--mute);font-weight:600;text-transform:capitalize}.pr tbody th{text-align:left;font-weight:600;white-space:nowrap}.pr th.today{color:var(--acc)}.pr tr.me th{color:var(--acc)}
 .cell{width:100%;min-width:64px;min-height:44px;border:1px dashed var(--line);border-radius:8px;background:var(--bg);font-size:12px;font-weight:600}
 .cell.oui{background:var(--ok);color:#fff;border-style:solid}.cell.peut{background:color-mix(in srgb,var(--doing) 30%,transparent);border-style:solid}.cell.non{background:var(--soft);color:var(--mute);border-style:solid}
@@ -280,8 +280,8 @@ function fTask(t,pre){t=t||{};return `<h3>${t.id?'Modifier la tâche':'Nouvelle 
 <fieldset><legend>Qui s’en occupe ?</legend>${who(t.who||pre.who||[])}</fieldset>
 ${(()=>{const sel=t.after||[],o=tasks.filter(x=>x.id!==t.id&&(x.status!=='done'||sel.includes(x.id)));return o.length?`<details${sel.length?' open':''}><summary>Attend d’autres tâches${sel.length?' ('+sel.length+')':''}</summary><p class="sub" style="margin:0">Coche les tâches qui doivent être finies avant de commencer celle-ci.</p><div class="deps">${ZONES.map(z=>{const l=o.filter(x=>x.zone===z.id);return l.length?`<div><b>${esc(z.name)}</b><div class="chips">${l.map(x=>`<label><input type="checkbox" name="after" value="${esc(x.id)}"${sel.includes(x.id)?' checked':''}>${esc(x.title)}</label>`).join('')}</div></div>`:''}).join('')}</div></details>`:''})()}
 <div class="two"><label>Début<input name="start" type="date" value="${esc(t.start||pre.d||'')}"></label><label>Fin<input name="end" type="date" value="${esc(t.end||pre.d||'')}"></label></div>
-<label>Notes<textarea name="notes" rows="3">${esc(t.notes||pre.notes||'')}</textarea></label>${ckEdit(t.checks)}${cmpHtml(t)}${phEdit(t.photos)}
-<div class="two"><label>Photos avant<input name="pAvant" type="file" accept="image/*" multiple></label><label>Photos après<input name="pApres" type="file" accept="image/*" multiple></label></div>
+<label>Notes<textarea name="notes" rows="3">${esc(t.notes||pre.notes||'')}</textarea></label>${ckEdit(t.checks)}${cmpHtml(t)}${baEdit(t)}${phEdit(t.photos)}
+<label>Ajouter des photos (autant que tu veux)<input name="pAdd" type="file" accept="image/*" multiple></label>${t.id?'':'<p class="sub" style="margin:0">Une fois la tâche enregistrée avec ses photos, rouvre-la pour choisir l’avant et l’après.</p>'}
 ${t.id?`<p style="margin:0"><button type="button" class="link" data-a="newmat" data-task="${esc(t.id)}">+ Matériel à acheter pour cette tâche</button> <button type="button" class="link" data-a="newlog" data-task="${esc(t.id)}">+ Noter un travail fait</button></p>`:''}`}
 function fLog(x,pre){x=x||{};const t=tasks.find(t=>t.id===pre.task);return `<h3>${x.id?'Modifier':'Noter ce qui a été fait'}</h3>
 <label>Date<input name="date" type="date" value="${esc(x.date||pre.d||today())}"></label>
@@ -300,8 +300,8 @@ $('#f').addEventListener('submit',async ev=>{ev.preventDefault();const F=ev.targ
  const chk=n=>[...ev.target.querySelectorAll(`input[name="${n}"]:checked`)].map(i=>i.value),rm=chk('rmph'),keep=()=>(obj?.photos||[]).filter((_,i)=>!rm.includes(String(i)));
  try{ok.disabled=true;er.textContent='';let d,col;
   if(kind==='task'){if(!F.title.value.trim())throw{message:'Donne un nom à la tâche.'};let s=F.start.value,e=F.end.value;if(!s&&e)s=e;if(s&&e&&e<s)throw{message:'La fin est avant le début.'};
-   const ph=keep();ok.textContent='Envoi…';for(const f of F.pAvant.files)ph.push({p:await up(f),k:'avant'});for(const f of F.pApres.files)ph.push({p:await up(f),k:'après'});
-   const cks=ckRead();d={title:F.title.value.trim(),zone:F.zone.value,poste:F.poste.value,status:ckStatus(cks,F.status.value),who:chk('who'),after:chk('after').filter(x=>x!==obj?.id),start:s,end:e||s,notes:F.notes.value.trim(),photos:ph,checks:cks};col='ch_tasks'}
+   const ph=keep();ok.textContent='Envoi…';for(const f of F.pAdd.files)ph.push({p:await up(f),k:''});const bA=ev.target.querySelector('input[name="baA"]:checked')?.value,bB=ev.target.querySelector('input[name="baB"]:checked')?.value,gone=(obj?.photos||[]).filter((_,i)=>rm.includes(String(i))).map(x=>x.p||x);if(bA&&bB&&bA===bB)throw{message:'Choisis deux photos différentes pour l’avant et l’après.'};
+   const cks=ckRead();d={title:F.title.value.trim(),zone:F.zone.value,poste:F.poste.value,status:ckStatus(cks,F.status.value),who:chk('who'),after:chk('after').filter(x=>x!==obj?.id),start:s,end:e||s,notes:F.notes.value.trim(),photos:ph,checks:cks,ba:bA&&bB&&!gone.includes(bA)&&!gone.includes(bB)?{a:bA,b:bB}:(obj?.ba||null)};col='ch_tasks'}
   else if(kind==='log'){if(!F.text.value.trim())throw{message:'Écris ce qui a été fait.'};const w=chk('who');if(!w.length)throw{message:'Coche au moins une personne.'};
    const ph=keep();ok.textContent='Envoi…';for(const f of F.ph.files)ph.push(await up(f));
    const tk=tasks.find(t=>t.id===F.task.value);d={date:F.date.value||today(),who:w,zone:tk?.zone||F.zone.value,task:F.task.value,text:F.text.value.trim(),photos:ph};col='ch_log';
@@ -326,6 +326,7 @@ document.addEventListener('click',async ev=>{if(ev.target.closest('a'))return;co
  if(a==='task')return openForm('task',tasks.find(t=>t.id===id));
  if(a==='log')return openForm('log',logs.find(x=>x.id===id));
  if(a==='phadd')return openForm('log',null,{d:el.dataset.d||''});
+ if(a==='phdl')return phDown().catch(x=>toast(msg(x)));
  if(a==='mat')return openForm('mat',mats.find(x=>x.id===id));
  if(a==='newtask')return openForm('task',null,{d:el.dataset.d,zone:el.dataset.z||tf.zone});
  if(a==='zall'){tf.zone='';tf.mine=false;return render()}
@@ -372,21 +373,46 @@ function wx(d,tk,big){const w=meteo?.days?.[d];if(!w)return big?'<span class="wx
  return `<span class="wx${wbad(w)?' bad':''}" title="${esc(lb)} · pluie ${w.rain} mm (${w.prob} %) · vent ${w.wind} km/h"><span aria-hidden="true">${ic}</span> ${w.tx}°/${w.tn}°${w.rain>=1?` · ${String(w.rain).replace('.',',')} mm`:''}${w.wind>=40?` · 💨 ${w.wind} km/h`:''}${big?` · ${esc(lb)}`:''}</span>${wbad(w)&&ex.length?`<span class="wxw">⚠ ${esc(ex.map(t=>t.poste).filter((v,i,a)=>a.indexOf(v)===i).join(', '))} prévu${ex.length>1?'s':''} : météo à surveiller</span>`:''}`}
 
 // --- Avant / après
-const avap=t=>{const ph=t.photos||[],a=ph.find(x=>x.k==='avant'),b=[...ph].reverse().find(x=>x.k==='après');return a&&b?[a.p,b.p]:null};
+const tPhotos=t=>{const o=[];for(const x of t.photos||[])o.push(x.p||x);for(const l of logs)if(l.task===t.id)for(const x of l.photos||[])o.push(x.p||x);return [...new Set(o)]};
+const avap=t=>{const all=tPhotos(t);if(t.ba&&all.includes(t.ba.a)&&all.includes(t.ba.b)&&t.ba.a!==t.ba.b)return [t.ba.a,t.ba.b];const ph=t.photos||[],a=ph.find(x=>x.k==='avant'),b=[...ph].reverse().find(x=>x.k==='après');return a&&b?[a.p,b.p]:null};
+const baEdit=t=>{const all=t.id?tPhotos(t):[];if(all.length<2)return '';const c=avap(t)||[];return `<fieldset><legend>Photos avant / après</legend><p class="sub" style="margin:0 0 6px">Choisis la photo « avant » et la photo « après » qui servent à la comparaison. Les autres photos restent dans la frise.</p><div class="phs ba">${all.map(p=>`<span class="phx">${thumb(p)}<span class="bab"><label><input type="radio" name="baA" value="${esc(p)}"${c[0]===p?' checked':''}>Avant</label><label><input type="radio" name="baB" value="${esc(p)}"${c[1]===p?' checked':''}>Après</label></span></span>`).join('')}</div></fieldset>`};
 const cmpHtml=t=>{const x=avap(t);return x?`<div class="cmp" style="--p:50%"><img data-ph="${esc(x[0])}" alt="Avant : ${esc(t.title)}"><div class="top"><img data-ph="${esc(x[1])}" alt="Après : ${esc(t.title)}"></div><span class="bar" aria-hidden="true"></span><span class="lb l">Avant</span><span class="lb r">Après</span><input type="range" min="0" max="100" value="50" aria-label="Glisser pour comparer avant et après"></div>`:''};
 const wkKey=d=>{if(!d)return'';const x=new Date(d+'T12:00:00'),wd=(x.getDay()+6)%7;return addD(d,-wd)};
 function phGroups(){const all=[];for(const t of tasks)for(const p of t.photos||[])all.push({p:p.p||p,k:p.k||'',z:t.zone,l:t.title,d:t.end||t.start||''});
  for(const x of logs)for(const p of x.photos||[])all.push({p:p.p||p,k:'',z:x.zone,l:x.text.slice(0,60),d:x.date||''});
  const G={};for(const x of all){const w=wes.find(w=>x.d&&addD(w.start,-1)<=x.d&&x.d<=addD(w.end||w.start,1));const k=w?'we:'+w.id:x.d?'wk:'+wkKey(x.d):'zz';(G[k]??={k,w,d:w?w.start:x.d?wkKey(x.d):'',l:[]}).l.push(x)}
  return Object.values(G).sort((a,b)=>(b.d||'').localeCompare(a.d||''))}
+function phList(){const all=[],seen=new Set();for(const t of tasks)for(const p of t.photos||[]){const k=p.p||p;if(seen.has(k))continue;seen.add(k);all.push({p:k,z:t.zone,l:t.title,d:t.end||t.start||''})}
+ for(const x of logs)for(const p of x.photos||[]){const k=p.p||p;if(seen.has(k))continue;seen.add(k);all.push({p:k,z:x.zone,l:x.text||'',d:x.date||''})}return all}
+const CRCT=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+const crc32=b=>{let c=~0;for(let i=0;i<b.length;i++)c=CRCT[(c^b[i])&255]^(c>>>8);return (~c)>>>0};
+function mkZip(files){const enc=new TextEncoder(),parts=[],cen=[];let off=0;const dt=new Date(),tm=(dt.getHours()<<11)|(dt.getMinutes()<<5)|(dt.getSeconds()>>1),dd=((dt.getFullYear()-1980)<<9)|((dt.getMonth()+1)<<5)|dt.getDate();
+ for(const f of files){const n=enc.encode(f.name),c=crc32(f.data),z=f.data.length,h=new DataView(new ArrayBuffer(30)),e=new DataView(new ArrayBuffer(46));
+  [[0,0x04034b50,4],[4,20,2],[6,0x0800,2],[8,0,2],[10,tm,2],[12,dd,2],[14,c,4],[18,z,4],[22,z,4],[26,n.length,2],[28,0,2]].forEach(([o,v,w])=>w===4?h.setUint32(o,v,true):h.setUint16(o,v,true));
+  [[0,0x02014b50,4],[4,20,2],[6,20,2],[8,0x0800,2],[10,0,2],[12,tm,2],[14,dd,2],[16,c,4],[20,z,4],[24,z,4],[28,n.length,2],[30,0,2],[32,0,2],[34,0,2],[36,0,2],[38,0,4],[42,off,4]].forEach(([o,v,w])=>w===4?e.setUint32(o,v,true):e.setUint16(o,v,true));
+  parts.push(h.buffer,n,f.data);cen.push(e.buffer,n);off+=30+n.length+z}
+ const cs=cen.reduce((a,x)=>a+x.byteLength,0),q=new DataView(new ArrayBuffer(22));q.setUint32(0,0x06054b50,true);q.setUint16(8,files.length,true);q.setUint16(10,files.length,true);q.setUint32(12,cs,true);q.setUint32(16,off,true);
+ return new Blob([...parts,...cen,q.buffer],{type:'application/zip'})}
+const slug=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^A-Za-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,40);
+async function phDown(){const all=phList();if(!all.length)return toast('Aucune photo pour l’instant.');const ds=all.map(x=>x.d).filter(Boolean).sort(),nd=all.filter(x=>!x.d).length;
+ const sel=(f,t,u)=>all.filter(x=>x.d?(x.d>=f&&x.d<=t):u);
+ const pr=ask('Télécharger les photos',`<p class="sub" style="margin:0">Choisis la période. Les photos arrivent dans un seul fichier .zip, telles qu’elles ont été envoyées dans l’appli.</p><div class="two"><label>Du<input type="date" id="dlF" value="${esc(ds[0]||today())}"></label><label>Au<input type="date" id="dlT" value="${esc(today())}"></label></div>${nd?`<label class="chk"><input type="checkbox" id="dlU">Ajouter les ${nd} photo${nd>1?'s':''} sans date</label>`:''}<p id="dlN" style="margin:8px 0 0;font-weight:600"></p>`,'Télécharger');
+ const cnt=()=>{const n=sel($('#dlF').value,$('#dlT').value,!!$('#dlU')?.checked).length;$('#dlN').textContent=n+' photo'+(n>1?'s':'')+' sur cette période'};cnt();$('#cfX').oninput=cnt;$('#cfX').onchange=cnt;
+ if(!await pr)return;const f=$('#dlF').value,t=$('#dlT').value,l=sel(f,t,!!$('#dlU')?.checked).sort((a,b)=>(a.d||'').localeCompare(b.d||''));if(!l.length)return toast('Aucune photo sur cette période.');
+ const urls={};for(let i=0;i<l.length;i+=100){const {data,error}=await sb.storage.from('tickets').createSignedUrls(l.slice(i,i+100).map(x=>x.p),900);if(error)throw error;(data||[]).forEach(r=>{if(r.signedUrl)urls[r.path]=r.signedUrl})}
+ const files=[];let done=0,bad=0,i=0;const used=new Set();
+ const work=async()=>{while(i<l.length){const k=i++,x=l[k];try{const r=await fetch(urls[x.p]);if(!r.ok)throw 0;const b=new Uint8Array(await r.arrayBuffer());const nm=`${x.d||'sans-date'}_${slug(zname(x.z)||x.l)||'photo'}`,ext=(x.p.match(/\.(\w+)$/)||[,'jpg'])[1];let j=1;while(used.has(nm+'_'+j))j++;used.add(nm+'_'+j);files.push({k,name:`${nm}_${j}.${ext}`,data:b})}catch(_){bad++}done++;toast(`Préparation : ${done}/${l.length} photos…`)}};
+ await Promise.all([work(),work(),work(),work()]);if(!files.length)return toast('Impossible de récupérer les photos.');files.sort((a,b)=>a.k-b.k);
+ const blob=mkZip(files),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`photos-hameau_${f}_${t}.zip`;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},60000);
+ toast(`${files.length} photo${files.length>1?'s':''} téléchargée${files.length>1?'s':''}${bad?` (${bad} introuvable${bad>1?'s':''})`:''}`)}
 const grpTitle=g=>g.w?esc(g.w.title)+' · '+esc(fd(g.w.start,{day:'numeric',month:'short'}))+(g.w.end&&g.w.end!==g.w.start?'–'+esc(fd(g.w.end,{day:'numeric',month:'short'})):''):g.d?'Semaine du '+esc(fd(g.d,{day:'numeric',month:'long'})):'Sans date';
 function vPh(){const gs=phGroups(),ok=tasks.filter(avap);
- let h=`<section><div class="sh"><h2>Avancement en photos</h2><button class="pri" data-a="phadd">+ Ajouter des photos</button></div><p class="sub">Les photos sont rangées par week-end chantier (ou par semaine), de la plus récente à la plus ancienne. Fais défiler chaque frise de côté. Elles sont réduites automatiquement à l’envoi.</p></section>`;
+ let h=`<section><div class="sh"><h2>Avancement en photos</h2><span style="display:flex;gap:8px;flex-wrap:wrap"><button class="ghost" data-a="phdl">Télécharger</button><button class="pri" data-a="phadd">+ Ajouter des photos</button></span></div><p class="sub">Les photos sont rangées par week-end chantier (ou par semaine), de la plus récente à la plus ancienne. Fais défiler chaque frise de côté. Elles sont réduites automatiquement à l’envoi.</p></section>`;
  h+=gs.length?gs.map(g=>`<section class="frg"><div class="sh"><h3>${grpTitle(g)}</h3><span class="sub" style="margin:0">${g.l.length} photo${g.l.length>1?'s':''}</span></div><div class="frise">${g.l.sort((a,b)=>(a.d||'').localeCompare(b.d||'')).map(x=>`<span class="phx">${thumb(x.p)}<small>${esc(x.k?x.k+' · ':'')}${esc(zname(x.z)||x.l)}</small></span>`).join('')}<button class="phplus" data-a="phadd" data-d="${esc(g.w?g.w.start:g.d||'')}">+ Ajouter</button></div></section>`).join(''):'<section><p class="empty">Aucune photo pour l’instant. Ajoute-en avec « + Ajouter des photos ».</p></section>';
- h+=`<section><h2>Avant / après</h2><p class="sub">Fais glisser sur la photo pour comparer. Une tâche apparaît ici dès qu’elle a au moins une photo « avant » et une photo « après ».</p>${ok.length?`<div class="cmps">${ok.map(t=>`<figure>${cmpHtml(t)}<figcaption><b data-a="task" data-id="${esc(t.id)}" class="lnk">${esc(t.title)}</b> · ${esc(zname(t.zone))}</figcaption></figure>`).join('')}</div>`:'<p class="empty">Pas encore de paire avant/après.</p>'}</section>`;
+ h+=`<section><h2>Avant / après</h2><p class="sub">Fais glisser sur la photo pour comparer. Dans chaque tâche, tu choisis quelle photo est « l’avant » et laquelle est « l’après ».</p>${ok.length?`<div class="cmps">${ok.map(t=>`<figure>${cmpHtml(t)}<figcaption><b data-a="task" data-id="${esc(t.id)}" class="lnk">${esc(t.title)}</b> · ${esc(zname(t.zone))}</figcaption></figure>`).join('')}</div>`:'<p class="empty">Pas encore de paire avant/après.</p>'}</section>`;
  $('#view').innerHTML=h}
 function vPhOld(){const ok=tasks.filter(avap);
- let h=`<section><h2>Avant / après</h2><p class="sub">Fais glisser sur la photo pour comparer. Une tâche apparaît ici dès qu’elle a au moins une photo « avant » et une photo « après ».</p>${ok.length?`<div class="cmps">${ok.map(t=>`<figure>${cmpHtml(t)}<figcaption><b data-a="task" data-id="${esc(t.id)}" class="lnk">${esc(t.title)}</b> · ${esc(zname(t.zone))}</figcaption></figure>`).join('')}</div>`:'<p class="empty">Pas encore de paire avant/après. Ajoute des photos « avant » et « après » dans une tâche.</p>'}</section>`;
+ let h=`<section><h2>Avant / après</h2><p class="sub">Fais glisser sur la photo pour comparer. Dans chaque tâche, tu choisis quelle photo est « l’avant » et laquelle est « l’après ».</p>${ok.length?`<div class="cmps">${ok.map(t=>`<figure>${cmpHtml(t)}<figcaption><b data-a="task" data-id="${esc(t.id)}" class="lnk">${esc(t.title)}</b> · ${esc(zname(t.zone))}</figcaption></figure>`).join('')}</div>`:'<p class="empty">Pas encore de paire avant/après. Ajoute des photos « avant » et « après » dans une tâche.</p>'}</section>`;
  const all=[];for(const t of tasks)for(const p of t.photos||[])all.push({p:p.p||p,k:p.k||'',z:t.zone,l:t.title,d:t.end||t.start||''});
  for(const x of logs)for(const p of x.photos||[])all.push({p:p.p||p,k:'',z:x.zone,l:x.text.slice(0,60),d:x.date||''});
  all.sort((a,b)=>(b.d||'').localeCompare(a.d||''));
