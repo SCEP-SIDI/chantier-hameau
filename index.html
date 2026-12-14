@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="fr"><head><script src="/scep-embed.js"></script><meta charset="utf-8">
+<html lang="fr"><head><script src="/scep-demo.js"></script><script src="/scep-embed.js"></script><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Chantier du hameau</title>
 <link rel="manifest" href="manifest.json"><meta name="theme-color" content="#2f3d45"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Chantier"><link rel="icon" href="/icon.svg"><link rel="apple-touch-icon" href="/icon.svg">
@@ -139,7 +139,7 @@ const today=()=>ds(new Date());
 const addD=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return ds(d)};
 const monday=s=>{const d=pd(s);d.setDate(d.getDate()-(d.getDay()+6)%7);return ds(d)};
 const fd=(s,o)=>s?pd(s).toLocaleDateString('fr-FR',o||{weekday:'short',day:'numeric',month:'short'}):'';
-const ZONES=[['a-tom','Appart Tom','Appartements'],['a-flo','Appart Flo','Appartements'],['a-antho','Appart Antho','Appartements'],['a-alex','Appart Alexandre & Megan','Appartements'],['a-clem','Appart Clément & Aurélie','Appartements'],['a-val','Appart Val','Appartements'],['c-salle','Salle commune','Parties communes'],['c-jardin','Jardin','Parties communes'],['b-toit','Toiture','Bâtiment entier'],['b-facade','Façade','Bâtiment entier'],['b-reseaux','Réseaux (eau, élec, assainissement)','Bâtiment entier'],['x-admin','Administratif (contrats, assurances, démarches)','Administratif et vie commune'],['x-vie','Vie commune (organisation, appli, entretien)','Administratif et vie commune']].map(([id,name,g])=>({id,name,g}));
+const ZONES=[['a-tom','Appart Tom','Appartements'],['a-flo','Appart Flo','Appartements'],['a-antho','Appart Antho','Appartements'],['a-alex','Appart Alexandre & Megan','Appartements'],['a-clem','Appart Clément & Aurélie','Appartements'],['a-val','Appart Val','Appartements'],['c-salle','Salle commune','Parties communes'],['c-jardin','Jardin','Parties communes'],['b-toit','Toiture','Bâtiment entier'],['b-facade','Façade','Bâtiment entier'],['b-reseaux','Réseaux (eau, élec, assainissement)','Bâtiment entier'],['x-admin','Administratif (contrats, assurances, démarches)','Administratif et vie commune'],['x-vie','Vie commune (organisation, appli, entretien)','Administratif et vie commune']].map(([id,name,g])=>({id,name:(window.SCEP_DEMO_ZN||{})[id]||name,g}));
 const GROUPS=['Appartements','Parties communes','Bâtiment entier','Administratif et vie commune'];
 const POSTES=['Électricité','Plomberie','Toiture','Ouvertures','Chappes','Cloisons/Isolation/Peinture','Fenêtres','Façade','Échafaudage','Administratif','Organisation','Entretien','Autre'];
 const ST={todo:'À faire',doing:'En cours',done:'Fini'};
