@@ -343,7 +343,8 @@ document.addEventListener('click',async ev=>{if(ev.target.closest('a'))return;co
  if(a==='logout'){await sb.auth.signOut();location.reload()}});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('[tabindex][data-a]'))e.target.click()});
 $('#view').addEventListener('change',e=>{const i=e.target.id,v=e.target.value;if(i==='fz')tf.zone=v;else if(i==='fp')tf.poste=v;else if(i==='fm')tf.mine=e.target.checked;else if(i==='jw')jf.who=v;else if(i==='jz')jf.zone=v;else return;render()});
-window.SCEP_ADD={opentask:o=>{const t=tasks.find(x=>x.id===o.id);if(t)openForm('task',t)},tache:()=>openForm('task',null,{zone:tf.zone}),journal:()=>openForm('log',null,{}),photo:()=>openForm('log',null,{}),reunion:()=>openForm('meet',null,{})};
+window.SCEP_ADD={open:function o(r,n=0){const pre=s=>(s||'').replace(/_[^_]*$/,''),L={ch_tasks:()=>tasks.find(x=>x.id===r.id),ch_log:()=>logs.find(x=>x.id===r.id),ch_mat:()=>mats.find(x=>x.id===r.id),ch_meet:()=>meets.find(x=>x.id===r.id),ch_meetans:()=>meets.find(x=>x.id===pre(r.id)),ch_we:()=>wes.find(x=>x.id===r.id),ch_wereg:()=>wes.find(x=>x.id===pre(r.id))}[r.c];if(!L)return;const x=L();if(!x){if(n<12)setTimeout(()=>o(r,n+1),400);return}
+ if(r.c==='ch_tasks')openForm('task',x);else if(r.c==='ch_log')openForm('log',x);else if(r.c==='ch_mat')openForm('mat',x);else if(r.c.startsWith('ch_meet')){mopen=x.id;render()}else{weOpen=x.id;render()}},opentask:o=>{const t=tasks.find(x=>x.id===o.id);if(t)openForm('task',t)},tache:()=>openForm('task',null,{zone:tf.zone}),journal:()=>openForm('log',null,{}),photo:()=>openForm('log',null,{}),reunion:()=>openForm('meet',null,{})};
 $('#fab').onclick=()=>view==='weekends'?weForm(null).catch(x=>toast(msg(x))):openForm(view==='journal'||view==='avancement'?'log':view==='materiel'?'mat':view==='reunions'?'meet':'task',null,{zone:tf.zone});
 function fillMe(){const s=$('#me');$('#meWrap').hidden=!cfg;if(!cfg)return;s.innerHTML='<option value="">—</option>'+mems().map(m=>`<option value="${esc(m.id)}"${m.id===me?' selected':''}>${esc(m.name)}</option>`).join('')}
 $('#me').addEventListener('change',e=>{me=e.target.value;try{localStorage.setItem('hameau-me',me)}catch(_){}render()});
@@ -454,7 +455,7 @@ addEventListener('hashchange',route);route();
 
 const CFG=window.HAMEAU||{};
 sb=window.supabase&&/^https:/.test(CFG.url||'')?window.supabase.createClient(CFG.url,CFG.key):null;
-const act=(c,p,n,id)=>{try{const e=descr(c,p,n)||descr2(c,p,n);if(e&&e.text)window.HameauNews?.log(e);if(c==='ch_tasks')depsCross(p,n,id)}catch(x){console.error(x)}};
+const act=(c,p,n,id)=>{try{const e=descr(c,p,n)||descr2(c,p,n);if(e&&e.text){if(id&&n)e.ref={c,id};window.HameauNews?.log(e)}if(c==='ch_tasks')depsCross(p,n,id)}catch(x){console.error(x)}};
 function descr(c,p,n){const who=mem(me)?nm(me):'Quelqu’un',U='/chantier-hameau/#';
  if(c==='ch_tasks'){const t=n||p;if(!t)return null;const z=zname(t.zone);
   if(!n)return {group:'Tâches',text:`${who} a supprimé la tâche « ${t.title} » (${z})`,url:U+'taches'};
