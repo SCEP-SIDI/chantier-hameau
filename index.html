@@ -99,6 +99,8 @@ ul{list-style:none;margin:0;padding:0}
 #fab{position:fixed;right:max(16px,calc(50vw - 434px));bottom:20px;min-height:56px;padding:0 22px;border-radius:999px;border:0;background:var(--acc);color:var(--acc-ink);font:800 17px Archivo,Inter,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.25)}
 input,select,textarea{width:100%;min-height:44px;font-size:16px;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--bg)}
 dialog{border:0;border-radius:16px;padding:0;width:min(600px,calc(100vw - 20px));max-height:calc(100dvh - 20px);background:var(--bg);color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.35)}dialog::backdrop{background:rgba(10,15,18,.55)}
+.tvw{gap:14px}.tvw h3{margin:0;font-size:22px;line-height:1.25}.tvh{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.tvm{color:var(--mute);font-size:14px;margin:2px 0 0}.tvs{border-top:1px solid var(--line);padding-top:12px;display:grid;gap:8px}.tvs>b{font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--mute)}.tvs p{margin:0;white-space:pre-wrap}.tvbar{height:10px;border-radius:99px;background:var(--soft);overflow:hidden}.tvbar i{display:block;height:100%;background:var(--acc,#2E6A4E);border-radius:99px}.tvl{list-style:none;margin:0;padding:0;display:grid;gap:6px}.tvl li{font-size:14px}.tvl .dn{text-decoration:line-through;color:var(--mute)}.tva{display:flex;flex-wrap:wrap;gap:8px}.tva button{min-height:40px}
+
 .pad{padding:20px;display:grid;gap:12px}.pad h3{font-size:22px}#fb{display:grid;gap:12px}
 label{display:grid;gap:4px;font-size:14px;font-weight:600}
 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
@@ -124,6 +126,7 @@ fieldset{border:1px solid var(--line);border-radius:10px;padding:8px 12px 12px;m
 <main class="wrap" id="view"><p class="empty">Chargement du chantier…</p></main>
 <button id="fab" hidden>+</button>
 <dialog id="dlg"><form id="f" class="pad" novalidate><div id="fb"></div><p id="fErr" class="err"></p><div class="btns"><button type="button" class="danger" id="fDel">Supprimer</button><button type="button" class="ghost" id="fShare" hidden>Partager</button><span></span><button type="button" class="ghost" id="fCan">Annuler</button><button class="pri" id="fOk">Enregistrer</button></div></form></dialog>
+<dialog id="tv" aria-labelledby="tvT"><div class="pad tvw"><div id="tvb"></div><div class="btns"><button type="button" class="ghost" id="tvX">Fermer</button><span></span><button type="button" class="pri" id="tvE">Modifier</button></div></div></dialog>
 <dialog id="cf"><div class="pad"><h3 id="cfT"></h3><div id="cfX"></div><div class="btns"><button class="ghost" id="cfNo">Annuler</button><button class="pri" id="cfOk">OK</button></div></div></dialog>
 <div id="toast" role="status"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.min.js"></script>
@@ -175,11 +178,37 @@ async function hydrate(){if(!sb)return;const els=$$('[data-ph]');const need=[...
 async function shrink(file){if(!file.type.startsWith('image/')||file.type==='image/gif'||file.size<350000)return file;try{const bm=await createImageBitmap(file);const k=Math.min(1,2000/Math.max(bm.width,bm.height));const c=document.createElement('canvas');c.width=Math.round(bm.width*k);c.height=Math.round(bm.height*k);c.getContext('2d').drawImage(bm,0,0,c.width,c.height);const tb=(t,q)=>new Promise(r=>c.toBlob(b=>r(b),t,q));let b=await tb('image/webp',.82);if(!b||b.type!=='image/webp')b=await tb('image/jpeg',.82);return b&&b.size<file.size?b:file}catch(_){return file}}
 async function up(file){const b=await shrink(file);const ext=b.type==='image/webp'?'webp':b.type==='image/png'?'png':'jpg';const path=`chantier/${new Date().getFullYear()}/${crypto.randomUUID()}.${ext}`;const {error}=await sb.storage.from('tickets').upload(path,b,{contentType:b.type||'image/jpeg'});if(error)throw error;return path}
 
+// ---------- fiche de tâche (lecture)
+let tvId='';
+function taskView(t){if(!t)return;tvId=t.id;$('#tvb').innerHTML=tvHtml(t);if(!$('#tv').open)$('#tv').showModal();hydrate()}
+function tvRefresh(){if(!tvId||!$('#tv')?.open)return;const t=tasks.find(x=>x.id===tvId);if(!t){$('#tv').close();return}const y=$('#tv').scrollTop;$('#tvb').innerHTML=tvHtml(t);hydrate();$('#tv').scrollTop=y}
+function tvHtml(t){const sm=o=>fd(o,{weekday:'short',day:'numeric',month:'long'}),bl=t.status!=='done'?blockers(t):[],cs=t.checks||[],ck=cs.filter(x=>x.d).length,pc=Math.round(tProg(t)*100),ph=tPhotos(t),ba=avap(t),M=mats.filter(m=>m.task===t.id),LG=logs.filter(l=>l.task===t.id).sort((a,b)=>(b.date||'').localeCompare(a.date||'')),nx=tasks.filter(x=>(x.after||[]).includes(t.id));
+ const when=t.start?(t.end&&t.end!==t.start?'Du '+sm(t.start)+' au '+sm(t.end):'Le '+sm(t.start)):'';
+ let h=`<div class="tvh"><button class="pill ${t.status||'todo'}" data-a="cyc" data-id="${esc(t.id)}" aria-label="Statut : ${ST[t.status]||'À faire'}, toucher pour changer">${ST[t.status]||'À faire'}</button>${t.urg&&t.status!=='done'?`<i class="ug ${t.urg}">${t.urg==='urgent'?'Urgent':'Important'}</i>`:''}${t.easy?'<i class="ug easy">Facile</i>':''}</div>
+ <div><h3 id="tvT">${esc(t.title)}</h3><p class="tvm">${[zname(t.zone),t.poste].filter(Boolean).map(esc).join(' · ')}</p></div>`;
+ h+=`<div class="tvs"><b>Qui et quand</b>${(t.who||[]).length?pchips(t.who):'<p class="sub">Personne pour l’instant. Touche « Modifier » pour t’ajouter.</p>'}${when?`<p>${esc(when)}</p>`:''}${bl.length?`<p>🔒 Attend : ${bl.map(x=>`<button type="button" class="link" data-a="tview" data-id="${esc(x.id)}">${esc(x.title)}</button>`).join(', ')}</p>`:''}${nx.length?`<p class="sub">Débloque ensuite : ${nx.map(x=>`<button type="button" class="link" data-a="tview" data-id="${esc(x.id)}">${esc(x.title)}</button>`).join(', ')}</p>`:''}</div>`;
+ h+=`<div class="tvs"><b>Avancement · ${pc} %</b><div class="tvbar"><i style="width:${pc}%"></i></div>`;
+ if(cs.length)h+=`<span class="cki">${cs.map((c,i)=>`<button type="button" class="ck${c.d?' on':''}" data-a="ck" data-id="${esc(t.id)}" data-i="${i}" aria-pressed="${!!c.d}"><span aria-hidden="true">${c.d?'☑':'☐'}</span>${esc(c.t)}</button>`).join('')}</span><p class="sub">${ck} sur ${cs.length} cases cochées</p>`;
+ else if(t.status!=='done')h+=`<p><button type="button" class="ghost" data-a="tprog" data-id="${esc(t.id)}">Où on en est ?</button></p>`;
+ if((t.steps||[]).length)h+=`<ul class="tvl">${t.steps.slice().reverse().slice(0,8).map(x=>`<li><b>${esc(fd(x.d,{day:'numeric',month:'short'}))}</b> · ${esc(nm(x.by))} · ${x.p} %${x.note?' — '+esc(x.note):''}</li>`).join('')}</ul>`;
+ h+='</div>';
+ if(t.notes)h+=`<div class="tvs"><b>Notes</b><p>${esc(t.notes)}</p></div>`;
+ if(ba||ph.length)h+=`<div class="tvs"><b>Photos${ph.length?' · '+ph.length:''}</b>${ba?cmpHtml(t):''}${ph.length?`<div class="phs">${ph.slice().reverse().map(p=>thumb(p)).join('')}</div>`:''}</div>`;
+ if(M.length)h+=`<div class="tvs"><b>Matériel</b><ul class="tvl">${M.map(m=>`<li class="${m.done?'dn':''}">${m.done?'✓ ':''}${esc(m.name||m.title||'')}${m.qty?' · '+esc(m.qty):''}${m.buyer&&!m.done?' · '+esc(nm(m.buyer)):''}</li>`).join('')}</ul></div>`;
+ if(LG.length)h+=`<div class="tvs"><b>Journal</b><ul class="tvl">${LG.slice(0,8).map(l=>`<li><b>${esc(fd(l.date,{day:'numeric',month:'short'}))}</b>${(l.who||[]).length?' · '+esc(l.who.map(nm).join(', ')):''}${l.text||l.note||l.title?' — '+esc(l.text||l.note||l.title):''}</li>`).join('')}</ul></div>`;
+ h+=`<div class="tvs tva"><button type="button" class="ghost" data-thread="ch_tasks|${esc(t.id)}">💬 Discussion</button><button type="button" class="ghost" data-a="newmat" data-task="${esc(t.id)}">+ Matériel</button><button type="button" class="ghost" data-a="newlog" data-task="${esc(t.id)}">+ Travail fait / photo</button></div>`;
+ return h}
+$('#tvX').onclick=()=>$('#tv').close();
+let tvBack='';$('#tvE').onclick=()=>{const t=tasks.find(x=>x.id===tvId);$('#tv').close();if(t){tvBack=t.id;openForm('task',t)}};
+$('#dlg').addEventListener('close',()=>{const id=tvBack;tvBack='';if(id)setTimeout(()=>{const t=tasks.find(x=>x.id===id);if(t)taskView(t)},120)});
+$('#tv').addEventListener('close',()=>{tvId=''});
+$('#tv').addEventListener('click',e=>{if(e.target===$('#tv'))$('#tv').close()});
+
 function render(){$$('nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===view));
  const fl={avancement:'+ Noter',taches:'+ Tâche',planning:'+ Tâche',journal:'+ Noter',materiel:'+ Matériel',reunions:'+ Réunion',weekends:'+ Week-end'}[view];$('#fab').hidden=!fl||!db;if(fl)$('#fab').textContent=fl;
  if(!loaded){$('#view').innerHTML='<p class="empty">Chargement du chantier…</p>';return}
  if(!db)return;
- ({avancement:vAv,taches:vTa,planning:vPl,journal:vJo,presences:vPr,materiel:vMa,reunions:vRe,weekends:vWe,photos:vPh})[view]();hydrate()}
+ tvRefresh();({avancement:vAv,taches:vTa,planning:vPl,journal:vJo,presences:vPr,materiel:vMa,reunions:vRe,weekends:vWe,photos:vPh})[view]();hydrate()}
 
 function vAv(){const done=tasks.filter(t=>t.status==='done').length,p=pct(tasks),mine=tasks.filter(t=>(t.who||[]).includes(me)&&t.status!=='done').sort(byT);
  let h=`<section class="sum"><div><p class="lab">Avancement global</p><p class="big num">${p} %</p><span class="bar1 lg"><i style="width:${p}%"></i></span><p class="sub">${done} tâche${done>1?'s':''} finie${done>1?'s':''} sur ${tasks.length} · ${tasks.filter(t=>t.status==='doing').length} en cours</p></div>
@@ -376,14 +405,21 @@ $('#f').addEventListener('submit',async ev=>{ev.preventDefault();const F=ev.targ
   const ref=obj?db.collection(col).doc(obj.id):db.collection(col).doc();await ref.set(d);try{if((kind==='task'||kind==='log')&&d.zone)localStorage.setItem('scep-lastzone',d.zone)}catch(_){}
   if(kind==='task'&&!obj&&cur.pre?.meet){const m=meets.find(x=>x.id===cur.pre.meet);if(m?.cr)await db.collection('ch_meet').doc(m.id).set({...strip(m),cr:{...m.cr,made:{...(m.cr.made||{}),[cur.pre.line]:ref.id}}})}$('#dlg').close();toast('Enregistré')}
  catch(e){er.textContent=msg(e)}finally{ok.disabled=false;ok.textContent='Enregistrer'}});
-$('#fDel').onclick=async()=>{const {kind,obj}=cur;$('#dlg').close();if(await ask('Supprimer ?','<p>Cette suppression est définitive.</p>','Supprimer')){try{await db.collection({task:'ch_tasks',log:'ch_log',mat:'ch_mat',meet:'ch_meet'}[kind]).doc(obj.id).delete();if(kind==='meet')mopen='';toast('Supprimé');render()}catch(x){toast(msg(x))}}};
-function ask(title,html,okLabel){return new Promise(res=>{$('#cfT').textContent=title;$('#cfX').innerHTML=html;$('#cfOk').textContent=okLabel;const d=$('#cf');
+$('#fDel').onclick=async()=>{const {kind,obj}=cur;tvBack='';$('#dlg').close();if(await ask('Supprimer ?','<p>Cette suppression est définitive.</p>','Supprimer')){try{await db.collection({task:'ch_tasks',log:'ch_log',mat:'ch_mat',meet:'ch_meet'}[kind]).doc(obj.id).delete();if(kind==='meet')mopen='';render()}catch(x){toast(msg(x))}}};
+let UB=null,UT=null;
+function ubShow(u){if(u!==UB)return;if(!u.items.length){if(Date.now()-u.t<4000)setTimeout(()=>ubShow(u),400);return}
+ let el=document.getElementById('scepUndo');if(!el){el=document.createElement('div');el.id='scepUndo';el.setAttribute('role','status');el.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom));z-index:2147483000;display:flex;gap:14px;align-items:center;background:#22302a;color:#fff;border-radius:999px;padding:8px 8px 8px 18px;font:600 15px system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.3);max-width:calc(100vw - 24px)';document.body.appendChild(el)}
+ el.innerHTML='<span>Supprimé</span><button type="button" style="font:inherit;border:0;border-radius:999px;padding:9px 16px;background:#fff;color:#22302a;cursor:pointer">Annuler</button>';el.hidden=false;
+ el.querySelector('button').onclick=async()=>{const l=u.items.slice();UB=null;el.hidden=true;clearTimeout(UT);try{for(const x of l){const {error}=await sb.from('kv').upsert({coll:x.c,id:x.id,data:x.d,updated_at:new Date().toISOString()});if(error)throw error}document.dispatchEvent(new Event('visibilitychange'));toast('C’est revenu ✓')}catch(e){toast('Impossible d’annuler : '+(e.message||e))}};
+ clearTimeout(UT);UT=setTimeout(()=>{el.hidden=true;if(UB===u)UB=null},6000)}
+function ask(title,html,okLabel){if(/^(Supprimer|Retirer|Annuler le trajet)$/.test(okLabel||'')&&!/document|code|accès/i.test(title||'')){const u=UB={t:Date.now(),items:[]};setTimeout(()=>ubShow(u),700);return Promise.resolve(true)}return new Promise(res=>{$('#cfT').textContent=title;$('#cfX').innerHTML=html;$('#cfOk').textContent=okLabel;const d=$('#cf');
  const done=v=>{d.onclose=null;d.close();res(v)};$('#cfOk').onclick=()=>done(true);$('#cfNo').onclick=()=>done(false);d.onclose=()=>res(false);d.showModal()})}
 
 document.addEventListener('click',async ev=>{if(ev.target.closest('a'))return;const el=ev.target.closest('[data-a]');if(!el||!db)return;const a=el.dataset.a,id=el.dataset.id;
  if(W2.has(a)){try{await w2Click(a,el)}catch(x){toast(msg(x))}return}
  if(a==='ck'){const t=tasks.find(t=>t.id===id);if(!t)return;const cs=(t.checks||[]).map((c,i)=>i===+el.dataset.i?{...c,d:!c.d}:c),st=ckStatus(cs,t.status||'todo');try{await db.collection('ch_tasks').doc(id).set({...strip(t),checks:cs,status:st});if(st==='done'&&t.status!=='done')toast('« '+t.title+' » est finie : toutes les cases sont cochées')}catch(x){toast(msg(x))}return}
- if(a==='task')return openForm('task',tasks.find(t=>t.id===id));
+ if(a==='task')return taskView(tasks.find(t=>t.id===id));
+ if(a==='tview'){$('#tv').close();return taskView(tasks.find(t=>t.id===id))}
  if(a==='log')return openForm('log',logs.find(x=>x.id===id));
  if(a==='phadd')return openForm('log',null,{d:el.dataset.d||''});
  if(a==='phdl')return phDown().catch(x=>toast(msg(x)));
@@ -416,7 +452,7 @@ document.addEventListener('click',async ev=>{if(ev.target.closest('a'))return;co
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('[tabindex][data-a]'))e.target.click()});
 $('#view').addEventListener('change',e=>{const i=e.target.id,v=e.target.value;if(i==='fz')tf.zone=v;else if(i==='fp')tf.poste=v;else if(i==='fm')tf.mine=e.target.checked;else if(i==='jw')jf.who=v;else if(i==='jz')jf.zone=v;else return;render()});
 window.SCEP_ADD={photoFiles:async o=>{const fs=[...(o.files||[])];if(!fs.length||!db)return;try{const ph=[];let k=0;for(const f of fs){toast('Envoi de la photo '+(++k)+'/'+fs.length+'…');ph.push(await up(f))}const z=lastZone();await db.collection('ch_log').doc().set({date:today(),who:mem(me)?[me]:[],zone:z,task:'',text:fs.length>1?'Photos du chantier':'Photo du chantier',photos:ph,createdAt:Date.now(),by:me||''});toast(fs.length>1?fs.length+' photos ajoutées ✓':'Photo ajoutée ✓')}catch(x){toast(msg(x))}},act:o=>{if(o&&o.a==='buyvote')return buyAct('buyvote',o.id,o.i).catch(x=>toast(msg(x)));if(o&&o.a==='wereg')return w2Click('wereg',{dataset:{id:o.id,k:o.k}}).catch(x=>toast(msg(x)))},open:function o(r,n=0){const pre=s=>(s||'').replace(/_[^_]*$/,''),L={ch_tasks:()=>tasks.find(x=>x.id===r.id),ch_log:()=>logs.find(x=>x.id===r.id),ch_mat:()=>mats.find(x=>x.id===r.id),ch_meet:()=>meets.find(x=>x.id===r.id),ch_meetans:()=>meets.find(x=>x.id===pre(r.id)),ch_we:()=>wes.find(x=>x.id===r.id),ch_wereg:()=>wes.find(x=>x.id===pre(r.id))}[r.c];if(!L)return;const x=L();if(!x){if(n<12)setTimeout(()=>o(r,n+1),400);return}
- if(r.c==='ch_tasks')openForm('task',x);else if(r.c==='ch_log')openForm('log',x);else if(r.c==='ch_mat')openForm('mat',x);else if(r.c.startsWith('ch_meet')){mopen=x.id;render()}else{weOpen=x.id;render()}},opentask:o=>{const t=tasks.find(x=>x.id===o.id);if(t)openForm('task',t)},tache:()=>openForm('task',null,{zone:tf.zone}),journal:()=>openForm('log',null,{}),photo:()=>openForm('log',null,{}),reunion:()=>openForm('meet',null,{})};
+ if(r.c==='ch_tasks')openForm('task',x);else if(r.c==='ch_log')openForm('log',x);else if(r.c==='ch_mat')openForm('mat',x);else if(r.c.startsWith('ch_meet')){mopen=x.id;render()}else{weOpen=x.id;render()}},opentask:o=>{const t=tasks.find(x=>x.id===o.id);if(t)taskView(t)},tache:()=>openForm('task',null,{zone:tf.zone}),journal:()=>openForm('log',null,{}),photo:()=>openForm('log',null,{}),reunion:()=>openForm('meet',null,{})};
 $('#fab').onclick=()=>view==='weekends'?weForm(null).catch(x=>toast(msg(x))):openForm(view==='journal'||view==='avancement'?'log':view==='materiel'?'mat':view==='reunions'?'meet':'task',null,{zone:tf.zone});
 function fillMe(){const s=$('#me');$('#meWrap').hidden=!cfg;if(!cfg)return;s.innerHTML='<option value="">—</option>'+mems().map(m=>`<option value="${esc(m.id)}"${m.id===me?' selected':''}>${esc(m.name)}</option>`).join('')}
 $('#me').addEventListener('change',e=>{me=e.target.value;try{localStorage.setItem('hameau-me',me)}catch(_){}render()});
@@ -632,7 +668,7 @@ function makeDb(){const L=[],cache={},loading={};
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)reload()});setInterval(()=>{if(!document.hidden)reload()},60000);
  const ref=(c,id)=>({id,
   async set(d){const prev=cache[c]?.get(id);const {error}=await sb.from('kv').upsert({coll:c,id,data:d,updated_at:new Date().toISOString()});if(error){if(!isNet(error))throw error;Q.push({op:'set',c,id,d,prev:prev??null,t:Date.now()});saveQ()}(cache[c]??=new Map()).set(id,d);saveL(c);emit(c);if(!error)act(c,prev,d,id)},
-  async delete(){const prev=cache[c]?.get(id);const {error}=await sb.from('kv').delete().eq('coll',c).eq('id',id);if(error){if(!isNet(error))throw error;Q.push({op:'del',c,id,prev:prev??null,t:Date.now()});saveQ()}cache[c]?.delete(id);saveL(c);emit(c);if(!error)act(c,prev,null)},
+  async delete(){const prev=cache[c]?.get(id);if(UB&&prev!==undefined&&Date.now()-UB.t<10000)UB.items.push({c,id,d:prev});const {error}=await sb.from('kv').delete().eq('coll',c).eq('id',id);if(error){if(!isNet(error))throw error;Q.push({op:'del',c,id,prev:prev??null,t:Date.now()});saveQ()}cache[c]?.delete(id);saveL(c);emit(c);if(!error)act(c,prev,null)},
   onSnapshot(cb,err){L.push({c,id,cb});if(cache[c])cb(snapDoc(c,id));else load(c).catch(e=>err&&err(e))}});
  return {doc:p=>{const [c,i]=p.split('/');return ref(c,i)},collection:c=>({doc:i=>ref(c,i||crypto.randomUUID()),onSnapshot(cb,err){L.push({c,id:null,cb});if(cache[c])cb(snapCol(c));else load(c).catch(e=>err&&err(e))}})}}
 
