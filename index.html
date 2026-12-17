@@ -107,7 +107,13 @@ ul{list-style:none;margin:0;padding:0}
 #fab{position:fixed;right:max(16px,calc(50vw - 434px));bottom:20px;min-height:56px;padding:0 22px;border-radius:999px;border:0;background:var(--acc);color:var(--acc-ink);font:800 17px Archivo,Inter,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.25)}
 input,select,textarea{width:100%;min-height:44px;font-size:16px;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--bg)}
 dialog{border:0;border-radius:16px;padding:0;width:min(600px,calc(100vw - 20px));max-height:calc(100dvh - 20px);background:var(--bg);color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.35)}dialog::backdrop{background:rgba(10,15,18,.55)}
-.tvw{gap:14px}.tvw h3{margin:0;font-size:22px;line-height:1.25}.tvh{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.tvm{color:var(--mute);font-size:14px;margin:2px 0 0}.tvs{border-top:1px solid var(--line);padding-top:12px;display:grid;gap:8px}.tvs>b{font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--mute)}.tvs p{margin:0;white-space:pre-wrap}.tvbar{height:10px;border-radius:99px;background:var(--soft);overflow:hidden}.tvbar i{display:block;height:100%;background:var(--acc,#2E6A4E);border-radius:99px}.tvl{list-style:none;margin:0;padding:0;display:grid;gap:6px}.tvl li{font-size:14px}.tvl .dn{text-decoration:line-through;color:var(--mute)}.tva{display:flex;flex-wrap:wrap;gap:8px}.tva button{min-height:40px}
+.tvw{gap:14px}.tvw h3{margin:0;font-size:25px;line-height:1.2}.tvh{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.tvm{color:var(--mute);font-size:14px;margin:2px 0 0}.tvs{border-top:1px solid var(--line);padding-top:12px;display:grid;gap:8px}.tvs>b{font:600 16px/1.3 Bitter,Georgia,serif;color:var(--ink)}.tvs p{margin:0;white-space:pre-wrap}.tvbar{height:10px;border-radius:99px;background:var(--soft);overflow:hidden}.tvbar i{display:block;height:100%;background:var(--ok,#4D6B33);border-radius:99px}
+.tvback{display:none}.tvhero{margin:-16px -16px 0;aspect-ratio:16/10;background:var(--soft);overflow:hidden}.tvhero img{width:100%;height:100%;object-fit:cover;display:block}
+.tvbar2{display:flex;gap:8px}.tvbar2 #tvE{margin-left:auto}
+@media(max-width:700px){#tv[open]{width:100vw;max-width:none;height:100dvh;max-height:none;margin:0;border-radius:0;inset:0}#tv .tvw{padding-bottom:90px;position:relative}
+ .tvback{display:flex;position:absolute;top:10px;left:10px;z-index:3;width:40px;height:40px;border-radius:20px;border:0;background:color-mix(in srgb,var(--bg) 90%,transparent);color:var(--ink);font-size:26px;line-height:1;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,.18);cursor:pointer}
+ #tv:not(:has(.tvhero)) .tvh{padding-left:50px;min-height:40px}
+ #tv .scep-xw{display:none} .tvbar2{position:fixed;left:0;right:0;bottom:0;padding:12px 16px calc(14px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line);z-index:4}.tvbar2 #tvX{display:none}.tvbar2>button{flex:1}}.tvl{list-style:none;margin:0;padding:0;display:grid;gap:6px}.tvl li{font-size:14px}.tvl .dn{text-decoration:line-through;color:var(--mute)}.tva{display:flex;flex-wrap:wrap;gap:8px}.tva button{min-height:40px}
 
 .pad{padding:20px;display:grid;gap:12px}.pad h3{font-size:22px}#fb{display:grid;gap:12px}
 label{display:grid;gap:4px;font-size:14px;font-weight:600}
@@ -134,7 +140,7 @@ fieldset{border:1px solid var(--line);border-radius:10px;padding:8px 12px 12px;m
 <main class="wrap" id="view"><p class="empty">Chargement du chantier…</p></main>
 <button id="fab" hidden>+</button>
 <dialog id="dlg"><form id="f" class="pad" novalidate><div id="fb"></div><p id="fErr" class="err"></p><div class="btns"><button type="button" class="danger" id="fDel">Supprimer</button><button type="button" class="ghost" id="fShare" hidden>Partager</button><span></span><button type="button" class="ghost" id="fCan">Annuler</button><button class="pri" id="fOk">Enregistrer</button></div></form></dialog>
-<dialog id="tv" aria-labelledby="tvT"><div class="pad tvw"><div id="tvb"></div><div class="btns"><button type="button" class="ghost" id="tvX">Fermer</button><span></span><button type="button" class="pri" id="tvE">Modifier</button></div></div></dialog>
+<dialog id="tv" aria-labelledby="tvT"><div class="pad tvw"><button type="button" class="tvback" id="tvX2" aria-label="Fermer la fiche">‹</button><div id="tvb"></div><div class="btns tvbar2"><button type="button" class="ghost" id="tvX">Fermer</button><button type="button" class="ghost" id="tvD" data-thread="">💬 Discussion</button><button type="button" class="pri" id="tvE">Modifier</button></div></div></dialog>
 <dialog id="cf"><div class="pad"><h3 id="cfT"></h3><div id="cfX"></div><div class="btns"><button class="ghost" id="cfNo">Annuler</button><button class="pri" id="cfOk">OK</button></div></div></dialog>
 <div id="toast" role="status"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.min.js"></script>
@@ -189,11 +195,11 @@ async function up(file){const b=await shrink(file);const ext=b.type==='image/web
 
 // ---------- fiche de tâche (lecture)
 let tvId='';
-function taskView(t){if(!t)return;tvId=t.id;$('#tvb').innerHTML=tvHtml(t);if(!$('#tv').open)$('#tv').showModal();hydrate()}
+function taskView(t){if(!t)return;tvId=t.id;$('#tvb').innerHTML=tvHtml(t);$('#tvD').setAttribute('data-thread','ch_tasks|'+t.id);if(!$('#tv').open)$('#tv').showModal();hydrate()}
 function tvRefresh(){if(!tvId||!$('#tv')?.open)return;const t=tasks.find(x=>x.id===tvId);if(!t){$('#tv').close();return}const y=$('#tv').scrollTop;$('#tvb').innerHTML=tvHtml(t);hydrate();$('#tv').scrollTop=y}
 function tvHtml(t){const sm=o=>fd(o,{weekday:'short',day:'numeric',month:'long'}),bl=t.status!=='done'?blockers(t):[],cs=t.checks||[],ck=cs.filter(x=>x.d).length,pc=Math.round(tProg(t)*100),ph=tPhotos(t),ba=avap(t),M=mats.filter(m=>m.task===t.id),LG=logs.filter(l=>l.task===t.id).sort((a,b)=>(b.date||'').localeCompare(a.date||'')),nx=tasks.filter(x=>(x.after||[]).includes(t.id));
  const when=t.start?(t.end&&t.end!==t.start?'Du '+sm(t.start)+' au '+sm(t.end):'Le '+sm(t.start)):'';
- let h=`<div class="tvh"><button class="pill ${t.status||'todo'}" data-a="cyc" data-id="${esc(t.id)}" aria-label="Statut : ${ST[t.status]||'À faire'}, toucher pour changer">${ST[t.status]||'À faire'}</button>${t.urg&&t.status!=='done'?`<i class="ug ${t.urg}">${t.urg==='urgent'?'Urgent':'Important'}</i>`:''}${t.easy?'<i class="ug easy">Facile</i>':''}</div>
+ let h=(ph.length?`<div class="tvhero"><img data-ph="${esc(ph[ph.length-1]?.p||ph[ph.length-1])}" alt=""></div>`:'')+`<div class="tvh"><button class="pill ${t.status||'todo'}" data-a="cyc" data-id="${esc(t.id)}" aria-label="Statut : ${ST[t.status]||'À faire'}, toucher pour changer">${ST[t.status]||'À faire'}</button>${t.urg&&t.status!=='done'?`<i class="ug ${t.urg}">${t.urg==='urgent'?'Urgent':'Important'}</i>`:''}${t.easy?'<i class="ug easy">Facile</i>':''}</div>
  <div><h3 id="tvT">${esc(t.title)}</h3><p class="tvm">${[zname(t.zone),t.poste].filter(Boolean).map(esc).join(' · ')}</p></div>`;
  h+=`<div class="tvs"><b>Qui et quand</b>${(t.who||[]).length?pchips(t.who):'<p class="sub">Personne pour l’instant. Touche « Modifier » pour t’ajouter.</p>'}${when?`<p>${esc(when)}</p>`:''}${bl.length?`<p>🔒 Attend : ${bl.map(x=>`<button type="button" class="link" data-a="tview" data-id="${esc(x.id)}">${esc(x.title)}</button>`).join(', ')}</p>`:''}${nx.length?`<p class="sub">Débloque ensuite : ${nx.map(x=>`<button type="button" class="link" data-a="tview" data-id="${esc(x.id)}">${esc(x.title)}</button>`).join(', ')}</p>`:''}</div>`;
  h+=`<div class="tvs"><b>Avancement · ${pc} %</b><div class="tvbar"><i style="width:${pc}%"></i></div>`;
@@ -205,9 +211,9 @@ function tvHtml(t){const sm=o=>fd(o,{weekday:'short',day:'numeric',month:'long'}
  if(ba||ph.length)h+=`<div class="tvs"><b>Photos${ph.length?' · '+ph.length:''}</b>${ba?cmpHtml(t):''}${ph.length?`<div class="phs">${ph.slice().reverse().map(p=>thumb(p)).join('')}</div>`:''}</div>`;
  if(M.length)h+=`<div class="tvs"><b>Matériel</b><ul class="tvl">${M.map(m=>`<li class="${m.done?'dn':''}">${m.done?'✓ ':''}${esc(m.name||m.title||'')}${m.qty?' · '+esc(m.qty):''}${m.buyer&&!m.done?' · '+esc(nm(m.buyer)):''}</li>`).join('')}</ul></div>`;
  if(LG.length)h+=`<div class="tvs"><b>Journal</b><ul class="tvl">${LG.slice(0,8).map(l=>`<li><b>${esc(fd(l.date,{day:'numeric',month:'short'}))}</b>${(l.who||[]).length?' · '+esc(l.who.map(nm).join(', ')):''}${l.text||l.note||l.title?' — '+esc(l.text||l.note||l.title):''}</li>`).join('')}</ul></div>`;
- h+=`<div class="tvs tva"><button type="button" class="ghost" data-thread="ch_tasks|${esc(t.id)}">💬 Discussion</button><button type="button" class="ghost" data-a="newmat" data-task="${esc(t.id)}">+ Matériel</button><button type="button" class="ghost" data-a="newlog" data-task="${esc(t.id)}">+ Travail fait / photo</button></div>`;
+ h+=`<div class="tvs tva"><button type="button" class="ghost" data-a="newmat" data-task="${esc(t.id)}">+ Matériel</button><button type="button" class="ghost" data-a="newlog" data-task="${esc(t.id)}">+ Travail fait / photo</button></div>`;
  return h}
-$('#tvX').onclick=()=>$('#tv').close();
+$('#tvX').onclick=()=>$('#tv').close();$('#tvX2').onclick=()=>$('#tv').close();
 let tvBack='';$('#tvE').onclick=()=>{const t=tasks.find(x=>x.id===tvId);$('#tv').close();if(t){tvBack=t.id;openForm('task',t)}};
 $('#dlg').addEventListener('close',()=>{const id=tvBack;tvBack='';if(id)setTimeout(()=>{const t=tasks.find(x=>x.id===id);if(t)taskView(t)},120)});
 $('#tv').addEventListener('close',()=>{tvId=''});
