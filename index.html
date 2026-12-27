@@ -177,6 +177,7 @@ fieldset{border:1px solid var(--line);border-radius:10px;padding:8px 12px 12px;m
 <dialog id="cf"><div class="pad"><h3 id="cfT"></h3><div id="cfX"></div><div class="btns"><button class="ghost" id="cfNo">Annuler</button><button class="pri" id="cfOk">OK</button></div></div></dialog>
 <div id="toast" role="status"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.min.js"></script>
+<script src="/scep-net.js?v=1"></script>
 <script src="config.js"></script>
 <script src="/news.js"></script>
 <script>
@@ -205,7 +206,7 @@ try{me=localStorage.getItem('hameau-me')||''}catch(e){}
 const mems=()=>cfg?.members||[],mem=id=>mems().find(m=>m.id===id),nm=id=>mem(id)?.name||'?',names=a=>(a||[]).map(nm).join(', ');
 const status=t=>{$('#status').textContent=t};
 let tt;const toast=t=>{const el=$('#toast');el.textContent=t;el.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>el.classList.remove('on'),2600)};
-const msg=e=>e?.code==='42501'||/row-level security/i.test(e?.message||'')?'Accès refusé : ton adresse e-mail n’est pas dans la liste de la copro.':e?.message||'Une erreur est survenue, réessaie.';
+const msg=e=>e?.code==='42501'||/row-level security/i.test(e?.message||'')?'Ta connexion s’était endormie, rien n’a été enregistré. Réessaie ; si ça bloque, ferme et rouvre l’appli.':e?.message||'Une erreur est survenue, réessaie.';
 const strip=o=>{const {id,...r}=o;return r};
 const PAL=['#2E6A4E','#2C6FB0','#B5541F','#7A4E9C','#C2185B','#00897B','#8D6E63','#5C6BC0','#B08900','#43A047','#E64A19','#546E7A'];
 const pcol=id=>{const ms=mems(),i=ms.findIndex(m=>m.id===id);return ms[i]?.color||PAL[(i<0?0:i)%PAL.length]};
@@ -225,7 +226,7 @@ async function hydrate(){if(!sb)return;const els=$$('[data-ph]');const need=[...
  if(need.length){const {data}=await sb.storage.from('tickets').createSignedUrls(need,3600);(data||[]).forEach(r=>{if(r.signedUrl&&r.path)urlC[r.path]={u:r.signedUrl,t:Date.now()+3e6}})}
  els.forEach(e=>{const c=urlC[e.dataset.ph];if(!c)return;if(e.tagName==='IMG')e.src=c.u;else e.href=c.u})}
 async function shrink(file){if(!file.type.startsWith('image/')||file.type==='image/gif'||file.size<250000)return file;try{const bm=await createImageBitmap(file);const k=Math.min(1,1600/Math.max(bm.width,bm.height));const c=document.createElement('canvas');c.width=Math.round(bm.width*k);c.height=Math.round(bm.height*k);c.getContext('2d').drawImage(bm,0,0,c.width,c.height);const tb=(t,q)=>new Promise(r=>c.toBlob(b=>r(b),t,q));let b=await tb('image/webp',.82);if(!b||b.type!=='image/webp')b=await tb('image/jpeg',.82);return b&&b.size<file.size?b:file}catch(_){return file}}
-async function up(file){const b=await shrink(file);const ext=b.type==='image/webp'?'webp':b.type==='image/png'?'png':'jpg';const path=`chantier/${new Date().getFullYear()}/${crypto.randomUUID()}.${ext}`;const {error}=await sb.storage.from('tickets').upload(path,b,{cacheControl:'31536000',contentType:b.type||'image/jpeg'});if(error)throw error;return path}
+async function up(file){const b=await shrink(file);const ext=b.type==='image/webp'?'webp':b.type==='image/png'?'png':'jpg';const path=`chantier/${new Date().getFullYear()}/${crypto.randomUUID()}.${ext}`;const {error}=await sb.storage.from('tickets').upload(path,b,{cacheControl:'31536000',contentType:b.type||'image/jpeg'});if(error)throw error;try{window.SCEP_EXIF?.(file).then(m=>db.collection('phmeta').doc(path.split('/').pop().split('.')[0]).set({p:path,...m})).catch(()=>{})}catch(_){}return path}
 
 // ---------- fiche de tâche (lecture)
 let tvId='',favs=[];
